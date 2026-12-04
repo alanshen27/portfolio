@@ -311,6 +311,53 @@ export const PROJECTS: Project[] = [
     tags: ['Shared study groups and realtime chat'],
   },
   {
+    name: 'Warmly',
+    description:
+      'I built Warmly for surprise group cards. One person makes a group card for someone special and shares one invite link with friends.',
+    link: 'https://warmly-6ws0.onrender.com',
+    id: 'project-warmly',
+    role: 'personal project',
+    timeframe: '2026',
+    kind: 'build',
+    outcome: 'live demo',
+    tags: ['Next.js, Postgres and Supabase'],
+    points: [
+      'Everyone adds a message, photos, and maybe a voice note, and nobody can see what the others wrote.',
+      'On reveal day, the recipient taps through a full-screen story with confetti, then gets a wall with everything on it.',
+    ],
+  },
+  {
+    name: 'Shelfshot',
+    description:
+      'I built Shelfshot to turn sellers’ phone photos into consistent listing images.',
+    link: '',
+    id: 'project-shelfshot',
+    role: 'personal project',
+    timeframe: '2026',
+    kind: 'build',
+    tags: ['Next.js, Supabase, fal.ai and Stripe'],
+    points: [
+      'It cuts out the product, evens out the light, and places it on the shop’s saved backdrop with a matching shadow.',
+      'Images are sized for Etsy, eBay, Depop, Vinted, and Shopify.',
+    ],
+  },
+  {
+    name: 'GearCheck',
+    description:
+      'I built GearCheck to track equipment checkout and return with a QR code.',
+    link: '',
+    id: 'project-gearcheck',
+    role: 'personal project',
+    timeframe: '2026',
+    kind: 'build',
+    outcome: 'working demo',
+    tags: ['Next.js and Postgres'],
+    points: [
+      'Every camera, tripod, mic, or laptop gets a QR label. Anyone can scan it with their phone camera and check out or return the item in the browser, with no app to install.',
+      'Admins get a live dashboard, full history for each item, and automatic reminder emails for late gear.',
+    ],
+  },
+  {
     name: 'Shell Eco-marathon',
     description:
       'I worked on the driver-control software and electronics for our Shell Eco-marathon prototype car.',

@@ -33,6 +33,30 @@ const SHOTS: Record<string, Shot[]> = {
   project2: [
     ...SCRIBE_SCREENS,
     shot(
+      '/media/projects/scribe/redesign-home.jpg',
+      'redesign: course-first home',
+    ),
+    shot(
+      '/media/projects/scribe/redesign-visual.jpg',
+      'redesign: an interactive 3D visual in a reading',
+    ),
+    shot(
+      '/media/projects/scribe/redesign-writing.jpg',
+      'redesign: long-form writing, marked against the rubric',
+    ),
+    shot(
+      '/media/projects/scribe/redesign-conjugation.jpg',
+      'redesign: conjugation practice',
+    ),
+    shot(
+      '/media/projects/scribe/redesign-speaking.jpg',
+      'redesign: report after a spoken conversation',
+    ),
+    shot(
+      '/media/projects/scribe/before-home.jpg',
+      'before the redesign: home built around the planner',
+    ),
+    shot(
       '/media/hackathons/hackharvard-china.jpg',
       'first-place award, HackHarvard China 2025',
       'The Scribe team on stage for the first-place award at HackHarvard China',
@@ -60,6 +84,30 @@ const SHOTS: Record<string, Shot[]> = {
     shot('/media/projects/duet/feedback.jpg', 'one piece of feedback, circled'),
     shot('/media/projects/duet/score.jpg', 'markings on the score'),
     shot('/media/projects/duet/teacher-note.jpg', 'a note for the teacher'),
+  ],
+  'project-warmly': [
+    shot('/media/projects/warmly/landing.jpg', 'landing page'),
+    shot('/media/projects/warmly/invite.jpg', 'invite link'),
+    shot('/media/projects/warmly/compose.jpg', 'writing a message'),
+    shot('/media/projects/warmly/reveal.jpg', 'reveal cover'),
+    shot('/media/projects/warmly/wall.jpg', 'the wall'),
+  ],
+  'project-shelfshot': [
+    shot('/media/projects/shelfshot/landing.jpg', 'landing page'),
+    shot(
+      '/media/projects/shelfshot/consistency.jpg',
+      'three rooms, one studio look',
+    ),
+    shot(
+      '/media/projects/shelfshot/studio.jpg',
+      'the studio, with a batch of three',
+    ),
+  ],
+  'project-gearcheck': [
+    shot('/media/projects/gearcheck/dashboard.jpg', 'dashboard'),
+    shot('/media/projects/gearcheck/items.jpg', 'items'),
+    shot('/media/projects/gearcheck/scan.jpg', 'phone scan page'),
+    shot('/media/projects/gearcheck/labels.jpg', 'printing QR labels'),
   ],
   'project-foundry': [
     shot('/media/projects/foundry/landing.jpg', 'creating a project'),
