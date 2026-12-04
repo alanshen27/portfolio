@@ -207,7 +207,7 @@ function FindIcon({ id }: { id: FindId }) {
   }
 }
 
-function Bee({ className = 'h-full w-full' }: { className?: string }) {
+export function Bee({ className = 'h-full w-full' }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 40" className={className}>
       <ellipse cx="18" cy="9" rx="8" ry="6" fill="#fff" stroke={INK} strokeWidth="2" opacity=".9" />
@@ -257,7 +257,7 @@ function Hidden({
 
 /* ---------------- eyes that follow the cursor ---------------- */
 
-function Eyes() {
+export function Eyes() {
   const ref = useRef<HTMLDivElement>(null)
   const [look, setLook] = useState({ x: 0, y: 0 })
   const [blink, setBlink] = useState(false)
@@ -460,7 +460,7 @@ const KEYS = [
   { k: 'k', note: 'C', f: 523.25 },
 ]
 
-function Keyboard() {
+export function Keyboard() {
   const ctx = useRef<AudioContext | null>(null)
   const [down, setDown] = useState<number | null>(null)
   const play = (i: number) => {

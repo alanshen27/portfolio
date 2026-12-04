@@ -1,8 +1,14 @@
 import type { Metadata } from 'next'
-import { Bricolage_Grotesque } from 'next/font/google'
+import { Bricolage_Grotesque, Caveat } from 'next/font/google'
 
 const bricolage = Bricolage_Grotesque({
   variable: '--font-bricolage',
+  subsets: ['latin'],
+  weight: 'variable',
+})
+
+const caveat = Caveat({
+  variable: '--font-hand',
   subsets: ['latin'],
   weight: 'variable',
 })
@@ -18,7 +24,7 @@ export default function PreviewLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className={bricolage.variable}>
+    <div className={`${bricolage.variable} ${caveat.variable}`}>
       {/* The previews carry their own navigation and contact */}
       <style>{`#top > header, #top > footer { display: none; } main img { filter: none !important; }`}</style>
       {children}
