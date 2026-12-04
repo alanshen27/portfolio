@@ -1,0 +1,27 @@
+import type { Metadata } from 'next'
+import { Bricolage_Grotesque } from 'next/font/google'
+
+const bricolage = Bricolage_Grotesque({
+  variable: '--font-bricolage',
+  subsets: ['latin'],
+  weight: 'variable',
+})
+
+export const metadata: Metadata = {
+  title: 'Design preview',
+  robots: { index: false, follow: false },
+}
+
+export default function PreviewLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <div className={bricolage.variable}>
+      {/* The previews carry their own navigation and contact */}
+      <style>{`#top > header, #top > footer { display: none; } main img { filter: none !important; }`}</style>
+      {children}
+    </div>
+  )
+}

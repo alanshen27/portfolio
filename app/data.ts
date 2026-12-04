@@ -31,6 +31,8 @@ export type Project = {
   /** Photo from the event or team, shown under the screenshot on /work */
   photo?: string
   photoCaption?: string
+  /** The project's colour: background and text for its tile and gallery */
+  swatch?: { bg: string; fg: string }
 }
 
 export type WorkExperience = {
@@ -132,6 +134,7 @@ export const PROJECTS: Project[] = [
     link: 'https://studious.ac',
     image: '/media/projects/studious.png',
     id: 'project1',
+    swatch: { bg: '#1F4FD8', fg: '#FFFFFF' },
     role: 'project initiator & lead app developer',
     timeframe: 'Sep 2023 – present',
     device: 'laptop',
@@ -154,6 +157,7 @@ export const PROJECTS: Project[] = [
     link: 'https://www.scribe.study',
     image: '/media/projects/scribe.png',
     id: 'project2',
+    swatch: { bg: '#6C4CF0', fg: '#FFFFFF' },
     role: 'founder & lead app developer',
     timeframe: '2025 – present',
     device: 'tvModern',
@@ -178,6 +182,7 @@ export const PROJECTS: Project[] = [
       'I built Beehave, a macOS focus companion for students. During a timed session, a cartoon bee notices when you drift and tells you off out loud.',
     link: 'https://beehave.study',
     id: 'project-beehave',
+    swatch: { bg: '#FFD23F', fg: '#14162B' },
     role: 'personal project',
     timeframe: '2026 – present',
     kind: 'build',
@@ -196,6 +201,7 @@ export const PROJECTS: Project[] = [
       'I built Duet, a music-practice companion for the days between lessons. It sits with a child while they practise violin or piano.',
     link: 'https://goduet.app',
     id: 'project-duet',
+    swatch: { bg: '#FF6B4A', fg: '#2A0E06' },
     role: 'personal project',
     timeframe: '2026 – present',
     kind: 'build',
@@ -214,6 +220,7 @@ export const PROJECTS: Project[] = [
     link: 'https://github.com/alanshen27/notate',
     repo: 'https://github.com/alanshen27/notate',
     id: 'project-notate',
+    swatch: { bg: '#14162B', fg: '#FFFFFF' },
     role: 'personal project · AI-assisted programming',
     timeframe: 'May 2026 – present',
     kind: 'research',
@@ -233,6 +240,7 @@ export const PROJECTS: Project[] = [
     link: 'https://github.com/alanshen27/foundry',
     repo: 'https://github.com/alanshen27/foundry',
     id: 'project-foundry',
+    swatch: { bg: '#D9E4F5', fg: '#14162B' },
     role: 'co-developer · Penn ESAP 2026',
     timeframe: 'Jul – Aug 2026',
     kind: 'build',
@@ -256,6 +264,7 @@ export const PROJECTS: Project[] = [
     repo: 'https://github.com/usenomad',
     image: '/media/projects/nomad.png',
     id: 'project-nomad',
+    swatch: { bg: '#CDEBE2', fg: '#14162B' },
     role: 'HackMIT China 2026',
     timeframe: '36 hours',
     device: 'desk',
@@ -280,6 +289,7 @@ export const PROJECTS: Project[] = [
     repo: 'https://github.com/gosynapse',
     image: '/media/projects/synapse.png',
     id: 'project3',
+    swatch: { bg: '#DCD3FF', fg: '#14162B' },
     role: 'HackHarvard 2025',
     timeframe: 'Oct 2025',
     device: 'monitor',
@@ -303,6 +313,7 @@ export const PROJECTS: Project[] = [
     repo: 'https://github.com/alanshen27/hive',
     image: '/media/projects/hive.png',
     id: 'project4',
+    swatch: { bg: '#FFE7A3', fg: '#14162B' },
     role: 'Empower 3.0',
     timeframe: '2025',
     device: 'tvVintage',
@@ -316,6 +327,7 @@ export const PROJECTS: Project[] = [
       'I built Warmly for surprise group cards. One person makes a group card for someone special and shares one invite link with friends.',
     link: 'https://warmly-6ws0.onrender.com',
     id: 'project-warmly',
+    swatch: { bg: '#FFC2D4', fg: '#14162B' },
     role: 'personal project',
     timeframe: '2026',
     kind: 'build',
@@ -332,6 +344,7 @@ export const PROJECTS: Project[] = [
       'I built Shelfshot to turn sellers’ phone photos into consistent listing images.',
     link: '',
     id: 'project-shelfshot',
+    swatch: { bg: '#E8E2D5', fg: '#14162B' },
     role: 'personal project',
     timeframe: '2026',
     kind: 'build',
@@ -347,6 +360,7 @@ export const PROJECTS: Project[] = [
       'I built GearCheck to track equipment checkout and return with a QR code.',
     link: '',
     id: 'project-gearcheck',
+    swatch: { bg: '#0F7B5F', fg: '#FFFFFF' },
     role: 'personal project',
     timeframe: '2026',
     kind: 'build',
@@ -363,6 +377,7 @@ export const PROJECTS: Project[] = [
       'I worked on the driver-control software and electronics for our Shell Eco-marathon prototype car.',
     link: '',
     id: 'project-shell',
+    swatch: { bg: '#D6EFC7', fg: '#14162B' },
     role: 'driver-control programming & electronics',
     kind: 'build',
     outcome: 'passed all ten technical inspection stages',
