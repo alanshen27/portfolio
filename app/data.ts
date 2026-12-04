@@ -142,6 +142,8 @@ export const PROJECTS: Project[] = [
       'Led seven students from different disciplines to develop, research, and design its features.',
       'Built tools for scheduling classes, organising assignments, creating worksheets, managing grades, viewing class statistics, and sharing files, plus a marketplace for teaching materials.',
       'Created AI Labs to help teachers design simulations, create assignments, and monitor student performance, and added automated feedback.',
+      'Redesigned the teacher workflows around course modules, custom activity types, assignments, feedback, and gradebooks, with teachers controlling how AI is used.',
+      'Implemented QR-code class joining after a Romanian teacher requested it, and organised demos at three Romanian schools.',
       'Started teacher testing at Colegiul Economic Partenie Cosma in Romania. Four more school pilots are planned, all in Nepal.',
     ],
   },
@@ -160,13 +162,49 @@ export const PROJECTS: Project[] = [
       'on stage · HackHarvard China, August 2025, 1st place overall',
     kind: 'build',
     outcome:
-      '5,000+ users · 27 countries · ~US$5,000 ARR · 1st place, HackHarvard China',
+      '~8,000 users · 27 countries · 10 languages · ~US$5,000 ARR · 1st place, HackHarvard China',
     tags: ['Full-stack development and AI workflows'],
     points: [
       'Led three students in designing interactive learning aids, visuals, and guided summaries to help students study topics in depth.',
       'Added long-form questions, summaries where students explain definitions in their own words, and interactive visualisations to explore ideas from different perspectives.',
       'Used classmates’ feedback during beta testing to redesign the navigation and guide students from one exercise to the next.',
-      'Scribe has 5,000+ users across 27 countries and approximately US$5,000 ARR. The team took first place overall at HackHarvard China in August 2025.',
+      'Redesigned Scribe from a set of separate study tools into guided practice, with interactive calculus visualisations, long-form questions, and summaries.',
+      'Scribe has approximately 8,000 users across 27 countries and 10 languages, and approximately US$5,000 ARR, with 525,000 flashcards and 69,700 worksheets and quizzes generated. The team took first place overall at HackHarvard China in August 2025.',
+    ],
+  },
+  {
+    name: 'Beehave',
+    description:
+      'I built Beehave, a macOS focus companion for students. During a timed session, a cartoon bee notices when you drift and tells you off out loud.',
+    link: 'https://beehave.study',
+    id: 'project-beehave',
+    role: 'personal project',
+    timeframe: '2026 – present',
+    kind: 'build',
+    outcome: 'macOS menu bar app · beehave.study',
+    tags: ['SwiftUI, Next.js, Prisma and Supabase'],
+    points: [
+      'A character overlay sits on screen during a session and gives spoken feedback in the persona and tone the student picked.',
+      'It detects distraction from the screen going off task, the head going down or away, typing stopping, or a locked app being opened, and it can lock distracting apps.',
+      'Ask Beehave is an on-screen assistant that answers a question about the work in front of you and annotates the page.',
+      'Camera frames are analysed on the Mac and never stored or uploaded; keystrokes are counted, never read.',
+    ],
+  },
+  {
+    name: 'Duet',
+    description:
+      'I built Duet, a music-practice companion for the days between lessons. It sits with a child while they practise violin or piano.',
+    link: 'https://goduet.app',
+    id: 'project-duet',
+    role: 'personal project',
+    timeframe: '2026 – present',
+    kind: 'build',
+    outcome: 'iOS app and coach server · goduet.app',
+    tags: ['Swift, Node and audio analysis'],
+    points: [
+      'It listens to the playing and waits for the phrase to finish before it speaks.',
+      'It gives focused feedback on one thing at a time: a spoken line, circles on the score, a demonstration, or the next passage.',
+      'After the session it prepares a note for the teacher, and the family chooses whether to send it.',
     ],
   },
   {
@@ -184,6 +222,7 @@ export const PROJECTS: Project[] = [
     points: [
       'The current model is a 44.3M-parameter encoder–decoder transformer with eight attention heads. Bidirectional attention is in the encoder; the decoder’s self-attention is causal.',
       'I pretrained it on classical performances and fine-tuned it on selected contemporary pieces, using a REMI-style MIDI tokenizer. I developed it with AI-assisted programming.',
+      'I trained it on two H100 GPUs.',
       'In Butterflies in Love with Flowers it exchanges four-bar phrases with the performer.',
     ],
   },
@@ -197,10 +236,12 @@ export const PROJECTS: Project[] = [
     role: 'co-developer · Penn ESAP 2026',
     timeframe: 'Jul – Aug 2026',
     kind: 'build',
-    outcome: 'final project · Penn ESAP AI track · team of four',
+    outcome:
+      'final project · Penn ESAP AI track · team of four · built in three days',
     tags: ['TypeScript, CAD, collaborative editing and Shopify'],
     points: [
       'Studied linear algebra, multivariable calculus, and applied AI, earning an A+ in the AI track.',
+      'Was responsible for the infrastructure and core system design; the four of us built the project in three days.',
       'Worked on the assistant so it could use project context to call tools and run tasks in the background.',
       'Helped build the CAD, schematic, and PCB workspaces and the shared code editor.',
       'Helped connect design checks to storefront generation and Shopify checkout.',
@@ -220,9 +261,13 @@ export const PROJECTS: Project[] = [
     device: 'desk',
     kind: 'hackathon',
     outcome: '3rd place, Education Track · Outstanding Impact Award',
-    tags: ['Prerequisite graphs, course planning and student communities'],
+    tags: [
+      'Prerequisite graphs, course planning, RFID and student communities',
+    ],
     points: [
       'We built a course planner around prerequisite graphs, with pages for classmates and student communities.',
+      'I led development and worked on the AI workflows.',
+      'Alongside the prerequisite graph, we demonstrated a physical RFID connection system.',
       'Nomad received third place in the Education Track and the Outstanding Impact Award.',
     ],
   },
@@ -264,6 +309,22 @@ export const PROJECTS: Project[] = [
     kind: 'hackathon',
     outcome: '3rd Place, Coding track · 450+ participants',
     tags: ['Shared study groups and realtime chat'],
+  },
+  {
+    name: 'Shell Eco-marathon',
+    description:
+      'I worked on the driver-control software and electronics for our Shell Eco-marathon prototype car.',
+    link: '',
+    id: 'project-shell',
+    role: 'driver-control programming & electronics',
+    kind: 'build',
+    outcome: 'passed all ten technical inspection stages',
+    tags: ['C, STM32, encoders and KiCad'],
+    points: [
+      'Programmed the driver controls in C on an STM32, reading encoders.',
+      'Worked on the electronics in KiCad.',
+      'The car passed all ten technical inspection stages.',
+    ],
   },
 ]
 
@@ -366,7 +427,8 @@ export const SWIM_MEETS: SwimMeet[] = [
 
 export const SWIM_MEDAL_TOTAL = SWIM_MEETS.reduce(
   (total, meet) =>
-    total + meet.results.reduce((count, result) => count + (result.medals ?? 1), 0),
+    total +
+    meet.results.reduce((count, result) => count + (result.medals ?? 1), 0),
   0,
 )
 
@@ -381,6 +443,8 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
     bullets: [
       'Led seven students in starting teacher testing at Colegiul Economic Partenie Cosma.',
       'Added AI tools for course design and automated feedback.',
+      'Added custom activity types and teacher control over AI use.',
+      'Implemented QR-code class joining after a Romanian teacher requested it, and organised demos at three Romanian schools.',
       'Planned pilots with four more schools, all in Nepal.',
       'Work on the Next.js frontend and tRPC backend, using Pusher, Supabase, Render, and Vercel.',
       'Spoke with students at Liceul de Arte Oradea during a service trip and at Chinese high schools to inform the project.',
@@ -399,7 +463,8 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
       'Added long-form questions, summaries where students explain definitions in their own words, and interactive visualisations to explore ideas from different perspectives.',
       'Used classmates’ feedback during beta testing to redesign the navigation and guide students from one exercise to the next.',
       'Worked on the backend, using retrieval-augmented generation (RAG) and agentic graph loops with subagent orchestration to generate study materials.',
-      'Scribe has 5,000+ users across 27 countries and approximately US$5,000 ARR.',
+      'Compared self-hosted models with third-party inference, and chose third-party inference initially while keeping the model component replaceable.',
+      'Scribe has approximately 8,000 users across 27 countries and 10 languages, and approximately US$5,000 ARR, with 525,000 flashcards and 69,700 worksheets and quizzes generated.',
     ],
     id: 'work2',
   },
@@ -412,6 +477,8 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
     image: '/media/logos/luduan.png',
     bullets: [
       'Rebuilt the frontend and designed the user experience for the web apps.',
+      'Added contextual romanisation to language-learning assignments.',
+      'Proposed an architecture for pronunciation assessment.',
       'Helped with the relaunch at the 2026 CALICO Conference. The platform serves 30+ U.S. institutions.',
     ],
     id: 'work3',
@@ -427,6 +494,7 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
       'Our team placed third in skills and qualifiers at Alpine Robo Games 2026.',
       'We placed fourth in skills and seventh overall at the Swiss Regional Competition (Santa Clash @ ISBasel).',
       'Helped design and build the robot, programmed its autonomous routines, and worked on the driver-control interface.',
+      'Programmed the autonomous routes with PID tuning, sensor resets, and tracking wheels.',
     ],
     id: 'work4',
   },
@@ -439,9 +507,12 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
     location: 'Switzerland',
     bullets: [
       'I received the Le Rosey swimming MVP award three consecutive times.',
+      'Our team won the open-water relay in consecutive years.',
       'Events: Individual Medley, Freestyle (100 m, 200 m relay, 50×4 IM relay), Medley Relay, Open Water.',
       ...SWIM_MEETS.map((meet) => {
-        const title = [meet.name, meet.year, meet.venue].filter(Boolean).join(' ')
+        const title = [meet.name, meet.year, meet.venue]
+          .filter(Boolean)
+          .join(' ')
         const results = meet.results.map((result) => {
           const medal = { 1: 'Gold', 2: 'Silver', 3: 'Bronze' }[result.place]
           const detail = result.detail ? ` (${result.detail})` : ''
@@ -595,6 +666,19 @@ export const AWARDS: Award[] = [
     date: '2025',
     image: '/media/logos/sgis.png',
     id: 'award5',
+  },
+  {
+    title: 'School entrepreneurship competition, sponsored by LGT — 1st Place',
+    description:
+      'Our team took first place and received the CHF 1,500 team prize.',
+    id: 'award-lgt',
+  },
+  {
+    title:
+      'AI summer programme, Stanford Center at Peking University — 1st Place, pitch competition',
+    description:
+      'Our team took first place in the programme’s pitch competition. My early music-model work there led towards Notate.',
+    id: 'award-pku',
   },
 ]
 
@@ -812,7 +896,7 @@ export const HOME_INTRO =
   'I build education software, contribute to research on AI and language learning, and write and perform music.'
 
 export const MUSIC_INTRO =
-  'I have played violin and piano for more than eight years each. I perform with the orchestra and compose my own music.'
+  'I have played violin and piano for more than eight years each. I perform with the orchestra, where I have been selected three times as a soloist from approximately 200 students, and compose my own music.'
 
 /** Slightly longer bio for the About block. */
 export const HOME_BIO =
@@ -890,9 +974,23 @@ export const PROGRAMME: ProgrammeEntry[] = [
   {
     title: 'Scribe',
     subtitle:
-      'study app — 5,000+ users, 27 countries, ~US$5,000 ARR; 1st place, HackHarvard China',
+      'study app — ~8,000 users, 27 countries, 10 languages, ~US$5,000 ARR; 1st place, HackHarvard China',
     right: 'founder & lead app developer · 2025 – present',
     href: '#note-scribe',
+  },
+  {
+    title: 'Beehave',
+    subtitle:
+      'a macOS focus companion with a character overlay, spoken feedback and app locking',
+    right: 'personal project · 2026 – present',
+    href: '/work#project-beehave',
+  },
+  {
+    title: 'Duet',
+    subtitle:
+      'a music-practice companion for the days between lessons, with notes for the teacher',
+    right: 'personal project · 2026 – present',
+    href: '/work#project-duet',
   },
   {
     title: 'Notate',
@@ -950,8 +1048,7 @@ export const PROGRAMME: ProgrammeEntry[] = [
   },
   {
     title: 'swimming, Le Rosey',
-    subtitle:
-      `${SWIM_MEDAL_TOTAL} medals at ADISR, MLS (Mountain and Lakes Schools), and SGIS competitions`,
+    subtitle: `${SWIM_MEDAL_TOTAL} medals at ADISR, MLS (Mountain and Lakes Schools), and SGIS competitions`,
     right: 'three-time team MVP · one school record',
     href: '#honours',
   },
@@ -996,7 +1093,7 @@ export type RollNote = {
 
 export const ROLL_START = '2022-09'
 export const ROLL_END = '2027-06'
-export const ROLL_NOW = '2026-09'
+export const ROLL_NOW = '2026-12'
 
 export const ROLL_NOTES: RollNote[] = [
   // builds
@@ -1018,8 +1115,28 @@ export const ROLL_NOTES: RollNote[] = [
     precision: 'year',
     end: 'now',
     detail:
-      'founder and lead app developer — 5,000+ users across 27 countries, approximately US$5,000 ARR',
+      'founder and lead app developer — approximately 8,000 users across 27 countries, approximately US$5,000 ARR',
     href: '#note-scribe',
+  },
+  {
+    id: 'r-beehave',
+    row: 'builds',
+    label: 'Beehave',
+    start: '2026-11',
+    end: 'now',
+    detail:
+      'macOS focus companion — character overlay, spoken feedback, distraction detection and app locking',
+    href: '/work#project-beehave',
+  },
+  {
+    id: 'r-duet',
+    row: 'builds',
+    label: 'Duet',
+    start: '2026-11',
+    end: 'now',
+    detail:
+      'music-practice companion for the days between lessons — listens, gives focused feedback, prepares teacher notes',
+    href: '/work#project-duet',
   },
   {
     id: 'r-synapse',
@@ -1308,29 +1425,32 @@ export const NOTES: Record<string, string[]> = {
     'Studious began as an LMS to simplify coursework organisation. I led seven students of different disciplines during the project to develop, research, and design different features.',
     'The platform combines class scheduling, assignment organisation, worksheet creation, gradebook management, class statistics, and file sharing, along with a marketplace for teachers to share materials.',
     'I later added AI Labs so teachers could use AI to design simulations, create assignments, and monitor student performance, as well as give automated feedback.',
-    'To help shape the project, I spoke with students at Liceul de Arte Oradea during a service trip and at Chinese high schools about how they learn. We have begun teacher testing at Colegiul Economic Partenie Cosma in Romania, with four more school pilots planned in Nepal.',
+    'In the redesign, I organised the teacher workflows around course modules, custom activity types, AI Labs, assignments, feedback, and gradebooks. Teachers control course content, AI-generated activities, and how AI is used. After a Romanian teacher requested it, I implemented QR-code class joining.',
+    'To help shape the project, I spoke with students at Liceul de Arte Oradea during a service trip and at Chinese high schools about how they learn. I organised demos at three Romanian schools, and we have begun teacher testing at Colegiul Economic Partenie Cosma in Romania, with four more school pilots planned in Nepal.',
   ],
   scribe: [
     'I started Scribe with a group of friends towards the end of Grade 10, in 2025. We wanted more ways to practise topics in depth than we had found in other study apps. I led three students in designing interactive learning aids, visuals, and guided summaries.',
-    'On the backend, I used retrieval-augmented generation (RAG) and agentic graph loops with subagent orchestration to generate study materials.',
-    'I added long-form questions, summaries where students explain definitions in their own words, and interactive visualisations to explore ideas from different perspectives. Based on classmates’ feedback during beta testing, I redesigned the navigation to guide students from one exercise to the next.',
-    'Scribe has reached 5,000+ users across 27 countries and approximately US$5,000 ARR, with 47,600+ practice artifacts and 5,630+ study activities generated. Our team took first place overall at HackHarvard China in August 2025.',
+    'On the backend, I used retrieval-augmented generation (RAG) and agentic graph loops with subagent orchestration to generate study materials. I compared self-hosted models with third-party inference, and chose third-party inference initially while keeping the model component replaceable.',
+    'I added long-form questions, summaries where students explain definitions in their own words, and interactive visualisations to explore ideas from different perspectives. Based on classmates’ feedback during beta testing, I redesigned the navigation to guide students from one exercise to the next. The redesign changed Scribe from choosing between disconnected study tools to guided practice, encouraging students to reconstruct concepts in their own words, with interactive calculus visualisations. Feedback from teachers and mentors led to student-led summaries, flexible materials, and teacher-controlled AI.',
+    'Scribe has reached approximately 8,000 users across 27 countries and 10 languages, and approximately US$5,000 ARR, with 525,000 flashcards and 69,700 worksheets and quizzes generated. Our team took first place overall at HackHarvard China in August 2025.',
   ],
   notate: [
     'I developed Notate as an AI co-writing tool for composition. It autocompletes phrases and fills gaps between written passages.',
     'The flagship model is a 44.3M-parameter bidirectional transformer, which was pretrained and fine-tuned through multiple stages using open-source datasets. It performs autoregressive and bidirectional generation effectively, and can adapt and return to some repeating themes as well as adapt to the music around it.',
+    'I trained it on two H100 GPUs. In Butterflies in Love with Flowers, it exchanges four-bar phrases with the performer. The early music-model work began at an AI summer programme at the Stanford Center at Peking University.',
   ],
   foundry: [
     'I built Foundry, an AI engineering workspace, with Jason Xiao, William Sun, and Zhiheng Li at the Penn ESAP summer programme as our final project.',
     'We built a multi-stage, tool-based workspace that allows agents to create physical engineering projects involving CAD, multiple components, schematics, simulations, PCB design, and marketing.',
     'Our goal was to explore and apply “vibe-coding” in physical engineering, experimenting with the limits of novel models and agent harness paradigms.',
+    'The four of us built the project in three days. I was responsible for the infrastructure and core system design, and worked on the collaborative engineering editors.',
   ],
   synapse: [
     'I built Synapse at HackHarvard to explore how a message could augment humanity by enhancing our digital communications, preserving more human characteristics while keeping the convenient typing interface unchanged.',
     'To do this, we transcribed voice messages into text and used neural networks to classify vocal cues and facial features. This let users see the estimated mood in which a message was sent. We also added realistic voice replication, using the emotion labels applied to sent texts to shape the playback.',
   ],
   competition: [
-    'I scored 1000 / 1000 in the February 2026 USACO Silver contest and was promoted to Gold. With VEX team 15520X, I help design the robot and program its autonomous routines and driver controls. Our team received the Excellence Award at Alpine Robo Games 2026 and qualified for the World Championship in St. Louis. We also placed third in skills and in the qualifiers at Alpine Robo Games, and fourth in skills and seventh overall at the Swiss Regional.',
+    'I scored 1000 / 1000 in the February 2026 USACO Silver contest and was promoted to Gold. With VEX team 15520X, I help design the robot and program its autonomous routines and driver controls. Our team received the Excellence Award at Alpine Robo Games 2026 and qualified for the World Championship in St. Louis. We also placed third in skills and in the qualifiers at Alpine Robo Games, and fourth in skills and seventh overall at the Swiss Regional. For the autonomous routes, I worked on PID tuning, sensor resets, and tracking wheels. For our Shell Eco-marathon prototype, I programmed the driver controls in C on an STM32 and worked on the electronics in KiCad; the car passed all ten technical inspection stages.',
   ],
   research: [
     'I worked with Professor Feng Xiao at Pomona College on AI and pragmatics assessment in second-language learning, building fine-tuning and evaluation pipelines. I am the fourth author of “Training AI for Pragmatics Assessment”, a chapter in Generative AI for Pragmatics: Research, Teaching, and Assessment, edited by Naoko Taguchi and forthcoming from Cambridge University Press. The work was presented at CALICO in 2026. I also contributed to a published piece on API endpoints in Chinese international education and a conference paper on Luduan.ai.',

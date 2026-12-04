@@ -38,6 +38,29 @@ const SHOTS: Record<string, Shot[]> = {
       'The Scribe team on stage for the first-place award at HackHarvard China',
     ),
   ],
+  'project-beehave': [
+    shot(
+      '/media/projects/beehave/home.jpg',
+      'home: focus time, streak and weak spots',
+    ),
+    shot(
+      '/media/projects/beehave/overlay.jpg',
+      'character overlay and session timer',
+    ),
+    shot('/media/projects/beehave/lockdown.jpg', 'a locked app, taped off'),
+    shot(
+      '/media/projects/beehave/ask.jpg',
+      'Ask Beehave annotating a worksheet',
+    ),
+    shot('/media/projects/beehave/answer.jpg', 'Ask Beehave: a worked answer'),
+    shot('/media/projects/beehave/personas.jpg', 'personas for the bee'),
+  ],
+  'project-duet': [
+    shot('/media/projects/duet/waits.jpg', 'waiting for the phrase to finish'),
+    shot('/media/projects/duet/feedback.jpg', 'one piece of feedback, circled'),
+    shot('/media/projects/duet/score.jpg', 'markings on the score'),
+    shot('/media/projects/duet/teacher-note.jpg', 'a note for the teacher'),
+  ],
   'project-foundry': [
     shot('/media/projects/foundry/landing.jpg', 'creating a project'),
     shot('/media/projects/foundry/brief.jpg', 'project brief'),
@@ -159,7 +182,7 @@ export default function WorkPage() {
         const key = NOTE_KEY[p.id]
         const paragraphs = key ? NOTES[key] : [p.description]
         const links = [
-          { href: p.link, label: linkLabel(p.link) },
+          p.link && { href: p.link, label: linkLabel(p.link) },
           p.devpost && { href: p.devpost, label: 'devpost' },
           p.repo && p.repo !== p.link && { href: p.repo, label: 'source' },
         ].filter(Boolean) as { href: string; label: string }[]
@@ -237,6 +260,32 @@ export default function WorkPage() {
           </article>
         )
       })}
+
+      <section className="section-max section-pad pb-12 md:pb-16">
+        <SmartLink
+          href="/music-technology"
+          className="group border-line grid gap-4 border-y py-6 md:grid-cols-12 md:items-center md:gap-8"
+        >
+          <span className="text-ink-soft text-sm md:col-span-3">
+            selected portfolio
+          </span>
+          <span className="md:col-span-8">
+            <span className="display-soft block text-3xl md:text-4xl">
+              Music &amp; technology
+            </span>
+            <span className="text-ink-soft mt-3 block text-base">
+              I explore movement, musical exchange, and songwriting in Inkform
+              拳墨, 蝶戀花 — Butterflies in Love with Flowers, and Regrets.
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className="text-2xl transition-transform group-hover:translate-x-1 md:text-right"
+          >
+            →
+          </span>
+        </SmartLink>
+      </section>
 
       <Next href="/tech" label="Tech" />
     </>
