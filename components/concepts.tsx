@@ -435,3 +435,164 @@ export function ConceptC() {
     </div>
   )
 }
+
+/* ---------------- D: calm, one accent ---------------- */
+
+const ACCENT = '#4B3BD6'
+const D_COVER: Record<string, string> = {
+  ...COVER,
+  'project-beehave': '/media/projects/beehave/home.jpg',
+  'project-nomad': '/media/projects/nomad/calendar.jpg',
+}
+const D_GRID = [
+  'project-beehave',
+  'project-duet',
+  'project1',
+  'project-warmly',
+  'project-foundry',
+  'project-nomad',
+  'project-shelfshot',
+  'project-gearcheck',
+  'project3',
+  'project4',
+]
+const D_MORE = ['project-notate', 'project-shell']
+const byId = (id: string) => PROJECTS.find((p) => p.id === id)!
+
+function Frame({
+  src,
+  alt,
+  sizes,
+  className = '',
+}: {
+  src: string
+  alt: string
+  sizes: string
+  className?: string
+}) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-[20px] bg-[#ECEEF6] px-[6%] pt-[6%] ${className}`}
+    >
+      <div className="relative h-full w-full overflow-hidden rounded-t-[10px] shadow-[0_1px_3px_rgba(20,22,43,0.12)]">
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          className="bg-white object-cover object-left-top"
+        />
+      </div>
+    </div>
+  )
+}
+
+export function ConceptD() {
+  const scribe = byId('project2')
+  return (
+    <div className="min-h-screen bg-[#F8F8FB] text-[#14162B]">
+      <Nav />
+      <header className="mx-auto max-w-[96rem] px-6 pt-10 pb-14 md:px-16 md:pt-16 md:pb-20">
+        <h1
+          className={`${display} max-w-[26ch] text-[clamp(2.2rem,4.6vw,4.2rem)] leading-[1.05] font-semibold tracking-[-0.025em]`}
+        >
+          {HOME_INTRO}
+        </h1>
+        <p className="mt-5 text-[18px] text-[#4A4D68]">
+          Student at Institut Le Rosey, class of 2027
+        </p>
+      </header>
+
+      {/* featured */}
+      <section className="mx-auto max-w-[96rem] px-6 md:px-16">
+        <Link
+          href={`/work#${scribe.id}`}
+          className="group grid items-end gap-8 border-t border-[#DCDEEA] pt-8 md:grid-cols-12"
+        >
+          <div className="md:col-span-4 md:pb-4">
+            <span className="text-[15px] font-medium" style={{ color: ACCENT }}>
+              Featured
+            </span>
+            <span
+              className={`${display} mt-2 block text-[clamp(2.6rem,5vw,4.4rem)] leading-none font-bold tracking-[-0.035em]`}
+            >
+              Scribe
+            </span>
+            <span className="mt-4 block max-w-[34ch] text-[18px] leading-snug text-[#4A4D68]">
+              {LINE[scribe.id]} Redesigned from separate study tools into guided
+              practice.
+            </span>
+            <span className="mt-4 block text-[15px] text-[#4A4D68]">
+              {scribe.outcome}
+            </span>
+            <span
+              className="mt-6 inline-block text-[16px] font-medium group-hover:underline"
+              style={{ color: ACCENT }}
+            >
+              Read the case study
+            </span>
+          </div>
+          <Frame
+            src={D_COVER[scribe.id]}
+            alt="Scribe screenshot"
+            sizes="(max-width: 768px) 100vw, 60vw"
+            className="aspect-[16/10] md:col-span-8"
+          />
+        </Link>
+      </section>
+
+      {/* grid */}
+      <section className="mx-auto grid max-w-[96rem] gap-x-8 gap-y-14 px-6 pt-20 md:grid-cols-2 md:px-16">
+        {D_GRID.map(byId).map((p) => (
+          <Link key={p.id} href={`/work#${p.id}`} className="group block">
+            <Frame
+              src={D_COVER[p.id]}
+              alt={`${p.name} screenshot`}
+              sizes="(max-width: 768px) 100vw, 45vw"
+              className="aspect-[16/10]"
+            />
+            <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <span
+                className={`${display} text-[30px] leading-none font-bold tracking-[-0.025em] group-hover:underline`}
+              >
+                {p.name}
+              </span>
+              <span className="text-[14px] text-[#6B6E88]">{p.timeframe}</span>
+            </div>
+            <span className="mt-2 block max-w-[48ch] text-[17px] leading-snug text-[#4A4D68]">
+              {LINE[p.id]}
+            </span>
+          </Link>
+        ))}
+      </section>
+
+      {/* projects without screenshots */}
+      <section className="mx-auto max-w-[96rem] px-6 pt-16 md:px-16">
+        {D_MORE.map(byId).map((p) => (
+          <Link
+            key={p.id}
+            href={`/work#${p.id}`}
+            className="group grid gap-2 border-t border-[#DCDEEA] py-6 md:grid-cols-12 md:items-baseline"
+          >
+            <span
+              className={`${display} text-[30px] leading-none font-bold tracking-[-0.025em] group-hover:underline md:col-span-4`}
+            >
+              {p.name}
+            </span>
+            <span className="text-[17px] text-[#4A4D68] md:col-span-5">
+              {LINE[p.id]}
+            </span>
+            <span className="text-[15px] text-[#6B6E88] md:col-span-3 md:text-right">
+              {p.outcome}
+            </span>
+          </Link>
+        ))}
+      </section>
+
+      <Proof />
+      <Music />
+      <Honours />
+      <Contact bg="#E4E0FF" />
+    </div>
+  )
+}
