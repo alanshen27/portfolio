@@ -33,58 +33,97 @@ const BPM = 96
 
 const byId = (id: string) => PROJECTS.find((p) => p.id === id)!
 
-const SET = [
-  'project2',
-  'project1',
-  'project-beehave',
-  'project-duet',
-  'project-notate',
-  'project-warmly',
-  'project-foundry',
-  'project-nomad',
-  'project-shelfshot',
-  'project-gearcheck',
-  'project3',
-  'project4',
-  'project-shell',
+type Featured = {
+  id: string
+  img: string
+  what: string
+  why: string
+  role: string
+  result: string[]
+}
+
+const FEATURED: Featured[] = [
+  {
+    id: 'project2',
+    img: '/media/projects/scribe/redesign-home.jpg',
+    what: 'A study app that turns your notes into guided practice.',
+    why: 'My friends and I wanted more ways to practise topics in depth than other study apps gave us.',
+    role: 'Founder and lead developer. I led a team of three students.',
+    result: [
+      'About 8,000 users in 27 countries and 10 languages',
+      '1st place overall, HackHarvard China 2025',
+    ],
+  },
+  {
+    id: 'project1',
+    img: '/media/projects/studious/home.jpg',
+    what: 'A learning-management system for teachers.',
+    why: 'It began as a way to simplify organising coursework, then grew into a full tool for teachers.',
+    role: 'I started it and lead development, working with seven students.',
+    result: [
+      'Teacher testing at a school in Romania',
+      'Demos at three Romanian schools; four pilots planned in Nepal',
+    ],
+  },
+  {
+    id: 'project-beehave',
+    img: '/media/projects/beehave/home.jpg',
+    what: 'A Mac focus companion: a cartoon bee notices when you drift and tells you off out loud.',
+    why: 'Students know when they are distracted, but a nudge at the moment it happens works better.',
+    role: 'Personal project. I designed and built it myself.',
+    result: [
+      'Live at beehave.study',
+      'Camera frames are analysed on the Mac and never stored or uploaded',
+    ],
+  },
+  {
+    id: 'project-duet',
+    img: '/media/projects/duet/waits.jpg',
+    what: 'A practice companion for violin and piano, for the days between lessons.',
+    why: 'From eight years of violin and piano: most practice happens with no teacher in the room.',
+    role: 'Personal project. I designed and built it myself.',
+    result: [
+      'Live at goduet.app',
+      'It waits for the phrase to finish, gives one piece of feedback, and writes a note for the teacher',
+    ],
+  },
 ]
-const HEADLINERS = new Set(['project2', 'project1', 'project-beehave', 'project-duet'])
 
-const ONE_LINE: Record<string, string> = {
-  project1: 'A learning-management system in teacher testing in Romania.',
-  project2: 'A study app with about 8,000 users in 27 countries.',
-  'project-beehave': 'A macOS focus companion that tells you off out loud.',
-  'project-duet': 'A practice teacher for the days between music lessons.',
-  'project-notate': 'A 44.3M-parameter model that co-writes music with you.',
-  'project-foundry': 'An AI engineering workspace, built at Penn ESAP.',
-  'project-nomad': 'A campus planner, 3rd place at HackMIT China.',
-  project3: 'Messages that keep the tone of your voice.',
-  project4: 'Study groups with a shared chat and an AI assistant.',
-  'project-warmly': 'Surprise group cards with one invite link.',
-  'project-shelfshot': 'Phone photos turned into consistent listing images.',
-  'project-gearcheck': 'Equipment checkout and return with a QR code.',
-  'project-shell': 'Driver-control software for an eco-marathon car.',
-}
+const ALSO = [
+  { id: 'project-notate', line: 'A 44.3M-parameter model that co-writes music with you.' },
+  { id: 'project-nomad', line: 'A campus planner. 3rd place, Education Track, HackMIT China 2026.' },
+  { id: 'project-foundry', line: 'An AI engineering workspace, built at Penn ESAP.' },
+]
 
-const PEEK: Record<string, string> = {
-  project1: '/media/projects/studious/home.jpg',
-  project2: '/media/projects/scribe/redesign-home.jpg',
-  'project-beehave': '/media/projects/beehave/home.jpg',
-  'project-duet': '/media/projects/duet/waits.jpg',
-  'project-foundry': '/media/projects/foundry/cad.jpg',
-  'project-nomad': '/media/projects/nomad/calendar.jpg',
-  project3: '/media/projects/synapse/chat.jpg',
-  project4: '/media/projects/hive/explore.jpg',
-  'project-warmly': '/media/projects/warmly/landing.jpg',
-  'project-shelfshot': '/media/projects/shelfshot/landing.jpg',
-  'project-gearcheck': '/media/projects/gearcheck/dashboard.jpg',
-}
+const GLANCE = [
+  {
+    title: 'I build',
+    items: [
+      { big: '~8,000 users', small: 'on Scribe, a study app I co-founded, in 27 countries' },
+      { big: '1st place', small: 'HackHarvard China 2025, with Scribe' },
+    ],
+  },
+  {
+    title: 'I research',
+    items: [
+      { big: 'Forthcoming', small: 'Training AI for Pragmatics Assessment, Cambridge University Press' },
+      { big: 'USACO Gold', small: '1000 / 1000 in Silver, promoted February 2026' },
+    ],
+  },
+  {
+    title: 'I play and compete',
+    items: [
+      { big: 'Soloist ×3', small: 'chosen from about 200 students; Grade 8 violin and piano' },
+      { big: 'VEX Worlds', small: `and ${SWIM_MEDAL_TOTAL} swimming medals for the school team` },
+    ],
+  },
+]
 
 const BARS = [
   { id: 'e-intro', label: 'intro' },
-  { id: 'e-setlist', label: 'setlist' },
-  { id: 'e-headliners', label: 'headliners' },
-  { id: 'e-notes', label: 'liner notes' },
+  { id: 'e-glance', label: 'at a glance' },
+  { id: 'e-built', label: 'built' },
+  { id: 'e-also', label: 'also' },
   { id: 'e-music', label: 'music' },
   { id: 'e-offscreen', label: 'off-screen' },
   { id: 'e-honours', label: 'honours' },
@@ -345,121 +384,68 @@ function Bar({
   )
 }
 
-/* ---------------- setlist with cursor preview ---------------- */
+/* ---------------- featured project ---------------- */
 
-function Setlist({ found, onFind }: { found: Set<FindId>; onFind: (id: FindId) => void }) {
-  const [hover, setHover] = useState<string | null>(null)
-  const [pos, setPos] = useState({ x: 0, y: 0 })
-  const src = hover ? PEEK[hover] : undefined
+function Feature({ f, flip, children }: { f: Featured; flip: boolean; children?: ReactNode }) {
+  const p = byId(f.id)
   return (
-    <div className="relative" onPointerMove={(e) => setPos({ x: e.clientX, y: e.clientY })}>
-      <ol>
-        {SET.map((id, i) => {
-          const p = byId(id)
-          const head = HEADLINERS.has(id)
-          return (
-            <li key={id}>
-              <Link
-                href={`/work#${id}`}
-                onPointerEnter={() => setHover(id)}
-                onPointerLeave={() => setHover(null)}
-                className="group grid grid-cols-[2.5rem_1fr] items-baseline gap-x-4 border-b py-4 md:grid-cols-[3.5rem_minmax(0,16rem)_1fr_10rem] md:py-5"
-                style={{ borderColor: LINE }}
-              >
-                <span className={`${mono} text-[13px]`} style={{ color: SOFT }}>
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span
-                  className={`${display} text-[clamp(1.6rem,3vw,2.5rem)] leading-none font-semibold tracking-[-0.03em] transition-transform duration-300 group-hover:translate-x-2`}
-                >
-                  {p.name}
-                  {head && (
-                    <span
-                      className={`${mono} ml-3 inline-block -translate-y-1 rounded-full px-2 py-0.5 align-middle text-[10px] font-normal tracking-normal text-white uppercase`}
-                      style={{ background: ACCENT }}
-                    >
-                      headliner
-                    </span>
-                  )}
-                </span>
-                <span className="col-start-2 mt-2 text-[16px] leading-snug md:col-start-auto md:mt-0" style={{ color: SOFT }}>
-                  {ONE_LINE[id]}
-                </span>
-                <span className={`${mono} col-start-2 mt-1 text-[12px] md:col-start-auto md:mt-0 md:text-right`} style={{ color: SOFT }}>
-                  {p.timeframe ?? ''}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ol>
-      <Hidden id="wheel" found={found.has('wheel')} onFind={onFind} className="-bottom-12 right-[18%] rotate-6" size={38} />
-      <div
-        aria-hidden
-        className="pointer-events-none fixed z-30 hidden w-[340px] overflow-hidden rounded-xl shadow-2xl transition-[opacity,transform] duration-200 md:block"
-        style={{
-          left: pos.x + 24,
-          top: pos.y - 110,
-          opacity: src ? 1 : 0,
-          transform: `rotate(${src ? -3 : 0}deg) scale(${src ? 1 : 0.9})`,
-        }}
+    <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
+      <Link
+        href={`/work#${p.id}`}
+        className={`group relative block md:col-span-7 ${flip ? 'md:order-2' : ''}`}
       >
-        {src && (
-          <Image src={src} alt="" width={680} height={425} className="block h-[212px] w-full object-cover object-left-top" />
-        )}
-      </div>
-    </div>
-  )
-}
-
-/* ---------------- headliner cards ---------------- */
-
-function Headliner({
-  p,
-  img,
-  note,
-  wide = false,
-  children,
-}: {
-  p: Project
-  img: string
-  note: string
-  wide?: boolean
-  children?: ReactNode
-}) {
-  return (
-    <Link
-      href={`/work#${p.id}`}
-      className={`group relative block ${wide ? 'md:col-span-2' : ''}`}
-    >
-      <div className={`relative overflow-hidden rounded-[22px] px-[5%] pt-[5%] ${wide ? 'aspect-[16/8]' : 'aspect-[4/3]'}`} style={{ background: '#E9E3D6' }}>
-        <div className="relative h-full w-full overflow-hidden rounded-t-[10px] shadow-[0_10px_40px_rgba(26,24,20,0.18)] transition-transform duration-500 group-hover:-translate-y-2">
-          <Image src={img} alt={`${p.name} screenshot`} fill sizes={wide ? '90vw' : '45vw'} className="object-cover object-left-top" />
+        <div className="relative aspect-[16/11] overflow-hidden rounded-[22px] px-[5%] pt-[5%]" style={{ background: '#E9E3D6' }}>
+          <div className="relative h-full w-full overflow-hidden rounded-t-[10px] shadow-[0_10px_40px_rgba(26,24,20,0.18)] transition-transform duration-500 group-hover:-translate-y-2">
+            <Image src={f.img} alt={`${p.name} screenshot`} fill sizes="55vw" className="object-cover object-left-top" />
+          </div>
         </div>
-        <span
-          className={`${mono} absolute top-4 right-4 rotate-3 rounded-md bg-white px-2.5 py-1 text-[11px] shadow-sm`}
-        >
-          {note}
-        </span>
-      </div>
-      {children}
-      <div className="mt-4 flex items-baseline justify-between gap-6">
-        <span className={`${display} text-[clamp(1.6rem,2.6vw,2.4rem)] font-semibold tracking-[-0.03em]`}>
+        {children}
+      </Link>
+      <div className={`md:col-span-5 ${flip ? 'md:order-1' : ''}`}>
+        <h3 className={`${display} text-[clamp(2.6rem,4.5vw,4rem)] leading-none font-bold tracking-[-0.04em]`}>
           {p.name}
-          <span className="ml-2 inline-block transition-transform group-hover:translate-x-1" style={{ color: ACCENT }}>
-            →
-          </span>
-        </span>
-        <span className="text-right text-[15px]" style={{ color: SOFT }}>
-          {p.outcome ?? ''}
-        </span>
+        </h3>
+        <p className={`${display} mt-4 text-[clamp(1.2rem,1.7vw,1.5rem)] leading-[1.2] font-medium tracking-[-0.01em]`}>
+          {f.what}
+        </p>
+        <dl className="mt-7 space-y-4 text-[16px] leading-snug">
+          <div>
+            <dt className={`${mono} text-[11px] uppercase tracking-[0.1em]`} style={{ color: SOFT }}>why</dt>
+            <dd className="mt-1">{f.why}</dd>
+          </div>
+          <div>
+            <dt className={`${mono} text-[11px] uppercase tracking-[0.1em]`} style={{ color: SOFT }}>my role</dt>
+            <dd className="mt-1">{f.role}</dd>
+          </div>
+          <div>
+            <dt className={`${mono} text-[11px] uppercase tracking-[0.1em]`} style={{ color: SOFT }}>result</dt>
+            <dd className="mt-1">
+              <ul className="space-y-1">
+                {f.result.map((r) => (
+                  <li key={r} className="flex gap-2">
+                    <span style={{ color: ACCENT }}>●</span>
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        </dl>
+        <div className="mt-6 flex gap-5 text-[15px]">
+          <Link href={`/work#${p.id}`} className="underline decoration-2 underline-offset-4" style={{ textDecorationColor: ACCENT }}>
+            Read more
+          </Link>
+          {p.link && (
+            <a href={p.link} target="_blank" rel="noopener noreferrer" className="underline decoration-2 underline-offset-4" style={{ textDecorationColor: ACCENT }}>
+              Visit the site ↗
+            </a>
+          )}
+        </div>
       </div>
-      <p className="mt-1 max-w-[52ch] text-[16px] leading-snug" style={{ color: SOFT }}>
-        {ONE_LINE[p.id]}
-      </p>
-    </Link>
+    </article>
   )
 }
+
 
 /* ---------------- playable keyboard ---------------- */
 
@@ -625,53 +611,79 @@ export function ConceptE() {
         <Hidden id="glove" found={found.has('glove')} onFind={onFind} className="top-4 right-10 -rotate-12 md:right-20" size={46} />
       </Bar>
 
-      {/* bar 02: setlist */}
-      <Bar id="e-setlist" n={2} title="setlist · everything I've built" className="pb-28">
-        <Setlist found={found} onFind={onFind} />
-      </Bar>
-
-      {/* bar 03: headliners */}
-      <Bar id="e-headliners" n={3} title="headliners" className="pb-28">
-        <div className="grid gap-x-8 gap-y-16 md:grid-cols-2">
-          <Headliner p={byId('project2')} img="/media/projects/scribe/redesign-home.jpg" note="~8,000 users · 27 countries" wide />
-          <Headliner p={byId('project-beehave')} img="/media/projects/beehave/home.jpg" note="menu bar app">
-            <div className="e-fly absolute -top-8 left-6 h-14 w-16" aria-hidden>
-              <Bee />
-            </div>
-            <span
-              className={`${mono} absolute -top-12 left-24 rounded-lg rounded-bl-none px-2.5 py-1 text-[11px] text-white`}
-              style={{ background: INK }}
+      {/* bar 02: at a glance */}
+      <Bar id="e-glance" n={2} title="the 30-second version" className="pb-28">
+        <div className="grid gap-5 md:grid-cols-3">
+          {GLANCE.map((g, i) => (
+            <div
+              key={g.title}
+              className="rounded-[20px] bg-white p-7 shadow-[0_2px_0_rgba(26,24,20,0.08)]"
+              style={{ transform: `rotate(${[-1, 0.8, -0.6][i]}deg)` }}
             >
-              back to work, please
-            </span>
-          </Headliner>
-          <Headliner p={byId('project-duet')} img="/media/projects/duet/waits.jpg" note="waits for the phrase to end" />
-          <Headliner p={byId('project1')} img="/media/projects/studious/home.jpg" note="in teacher testing" wide />
+              <p className={`${mono} text-[12px] uppercase tracking-[0.1em]`} style={{ color: ACCENT }}>
+                {g.title}
+              </p>
+              <ul className="mt-5 space-y-4">
+                {g.items.map((it) => (
+                  <li key={it.big}>
+                    <span className={`${display} block text-[clamp(1.4rem,2vw,1.9rem)] leading-[1.05] font-bold tracking-[-0.03em]`}>
+                      {it.big}
+                    </span>
+                    <span className="mt-1 block text-[15px] leading-snug" style={{ color: SOFT }}>
+                      {it.small}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </Bar>
 
-      {/* bar 04: liner notes */}
-      <Bar id="e-notes" n={4} title="liner notes" className="pb-28">
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-6">
-          {HIGHLIGHTS.map((h, i) => (
-            <Link
-              key={h.label}
-              href={h.href}
-              className="block rounded-[14px] bg-white p-5 shadow-[0_2px_0_rgba(26,24,20,0.08)] transition-transform duration-300 hover:-translate-y-1 hover:rotate-0"
-              style={{ transform: `rotate(${[-2, 1.5, -1, 2, -1.5, 1][i % 6]}deg)` }}
-            >
-              <span
-                className={`${display} block leading-none font-bold tracking-[-0.03em] ${h.compact ? 'text-[1.35rem]' : 'text-[clamp(1.7rem,2.4vw,2.3rem)]'}`}
-              >
-                {h.value}
+      {/* bar 03: four things I've built */}
+      <Bar id="e-built" n={3} title="four things I’ve built" className="pb-20">
+        <div className="space-y-24 md:space-y-32">
+          {FEATURED.map((f, i) => (
+            <Feature key={f.id} f={f} flip={i % 2 === 1}>
+              {f.id === 'project-beehave' && (
+                <>
+                  <div className="e-fly absolute -top-8 left-6 h-14 w-16" aria-hidden>
+                    <Bee />
+                  </div>
+                  <span
+                    className={`${mono} absolute -top-12 left-24 rounded-lg rounded-bl-none px-2.5 py-1 text-[11px] text-white`}
+                    style={{ background: INK }}
+                  >
+                    back to work, please
+                  </span>
+                </>
+              )}
+            </Feature>
+          ))}
+        </div>
+      </Bar>
+
+      {/* bar 04: also */}
+      <Bar id="e-also" n={4} title="also" className="pb-28">
+        <div className="grid gap-x-10 gap-y-6 md:grid-cols-3">
+          {ALSO.map((a) => (
+            <Link key={a.id} href={`/work#${a.id}`} className="group block border-t pt-4" style={{ borderColor: LINE }}>
+              <span className={`${display} text-[24px] font-semibold tracking-[-0.02em]`}>
+                {byId(a.id).name}
+                <span className="ml-2 inline-block transition-transform group-hover:translate-x-1" style={{ color: ACCENT }}>
+                  →
+                </span>
               </span>
-              <span className="mt-3 block text-[15px] font-medium">{h.label}</span>
-              <span className="mt-1 block text-[13px] leading-snug" style={{ color: SOFT }}>
-                {h.detail}
+              <span className="mt-1 block text-[15px] leading-snug" style={{ color: SOFT }}>
+                {a.line}
               </span>
             </Link>
           ))}
         </div>
+        <Link href="/work" className={`${mono} relative mt-10 inline-block text-[13px] underline underline-offset-4`}>
+          plus {PROJECTS.length - FEATURED.length - ALSO.length} more on the work page →
+        </Link>
+        <Hidden id="wheel" found={found.has('wheel')} onFind={onFind} className="-bottom-4 right-[12%] rotate-6" size={38} />
       </Bar>
 
       {/* bar 05: music */}
@@ -746,7 +758,7 @@ export function ConceptE() {
       {/* bar 07: honours */}
       <Bar id="e-honours" n={7} title="honours" className="pb-28">
         <ul className="columns-1 gap-10 md:columns-2">
-          {AWARDS.map((a) => (
+          {AWARDS.slice(0, 6).map((a) => (
             <li key={a.id} className="mb-0 grid break-inside-avoid grid-cols-[5rem_1fr] gap-4 border-b py-4" style={{ borderColor: LINE }}>
               <span className={`${mono} text-[12px]`} style={{ color: SOFT }}>
                 {a.date ?? '—'}
@@ -755,6 +767,9 @@ export function ConceptE() {
             </li>
           ))}
         </ul>
+        <Link href="/path" className={`${mono} mt-8 inline-block text-[13px] underline underline-offset-4`}>
+          the full record →
+        </Link>
       </Bar>
 
       {/* bar 08: coda */}
