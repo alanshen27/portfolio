@@ -29,7 +29,16 @@ const shot = (src: string, label: string, alt = label): Shot => ({
 })
 
 const SHOTS: Record<string, Shot[]> = {
-  project1: STUDIOUS_SCREENS,
+  project1: [
+    ...STUDIOUS_SCREENS,
+    shot('/media/projects/studious/redesign-modules.jpg', 'redesign: course modules, with publishing and unlock rules'),
+    shot('/media/projects/studious/redesign-activity.jpg', 'redesign: a custom activity, with a live student preview'),
+    shot('/media/projects/studious/redesign-ai-studio.jpg', 'redesign: AI Studio drafting a quick check for the teacher to accept'),
+    shot('/media/projects/studious/redesign-marking.jpg', 'redesign: suggested feedback the teacher can accept, edit or discard'),
+    shot('/media/projects/studious/redesign-gradebook.jpg', 'redesign: gradebook with weighted categories'),
+    shot('/media/projects/studious/redesign-qr-join.jpg', 'redesign: joining a class by QR code'),
+    shot('/media/projects/studious/before-gradebook.jpg', 'before the redesign: the gradebook'),
+  ],
   project2: [
     ...SCRIBE_SCREENS,
     shot(

@@ -315,12 +315,19 @@ export function ConceptF() {
             A teacher in Romania is <span style={{ color: ACCENT }}>testing it</span> right now.
           </h2>
           <div className="relative mt-16">
-            <Screen src="/media/projects/studious/home.jpg" alt="The Studious teacher dashboard" className="md:w-[78%]" />
+            <Screen src="/media/projects/studious/redesign-marking.jpg" alt="Studious suggesting feedback on a lab report for the teacher to accept, edit or discard" className="md:w-[74%]" />
+            <Screen
+              src="/media/projects/studious/redesign-qr-join.jpg"
+              alt="Joining a Studious class by QR code"
+              rotate={4}
+              tape={false}
+              className="relative z-10 mt-[-12%] ml-[44%] w-[56%] md:absolute md:right-0 md:-bottom-24 md:mt-0 md:ml-0 md:w-[36%]"
+            />
             {/* hand-drawn circle around the grading numbers */}
             <svg
               aria-hidden
               viewBox="0 0 300 120"
-              className="pointer-events-none absolute top-[3%] left-[14%] z-30 hidden w-[30%] md:block"
+              className="pointer-events-none absolute top-[27%] left-[55%] z-30 hidden w-[20%] md:block"
               fill="none"
             >
               <path
@@ -331,13 +338,13 @@ export function ConceptF() {
               />
             </svg>
             <Note className="top-[4%] right-0 hidden w-[19%] md:block" arrow="down-left" arrowClass="-left-6 top-20" color="#fff">
-              the whole term on one screen
+              it suggests a grade and comments. the teacher decides.
             </Note>
-            <Note className="right-0 bottom-[14%] hidden w-[19%] md:block" color={ACCENT}>
+            <Note className="-bottom-20 left-[30%] hidden w-[24%] md:block" arrow="right" arrowClass="-right-16 top-2" color={ACCENT}>
               a teacher asked for QR-code class joining, so I built it
             </Note>
           </div>
-          <div className="mt-14 grid gap-10 md:grid-cols-12">
+          <div className="mt-14 grid gap-10 md:mt-40 md:grid-cols-12">
             <Body light className="md:col-span-6">
               Studious began as an LMS to simplify coursework organisation. I started it and lead development with seven
               students. It now covers modules, assignments, feedback and gradebooks, with teachers deciding how AI is
