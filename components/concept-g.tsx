@@ -259,6 +259,25 @@ const TICKER = [
   ['Shell Eco-marathon', 'driver-control software'],
 ]
 
+type RollItem =
+  | { kind: 'photo'; src: string; alt: string; caption: string; aspect: string; pos?: string }
+  | { kind: 'note'; text: string; big?: string; color?: string }
+
+const ROLL: RollItem[] = [
+  { kind: 'photo', src: '/media/music/violin-group.png', alt: 'Alan playing in the violin section', caption: 'violin section', aspect: 'aspect-[16/9]' },
+  { kind: 'photo', src: '/media/swim/lake-medals.webp', alt: 'The swim team with medals by the lake', caption: 'medals by the lake', aspect: 'aspect-[4/3]' },
+  { kind: 'note', big: `${SWIM_MEDAL_TOTAL}`, text: 'swimming medals · three-time team MVP · one school record' },
+  { kind: 'photo', src: '/media/service/romania-housing.png', alt: 'Alan with classmates on the house-building service trip near Oradea', caption: 'building homes near Oradea, Romania', aspect: 'aspect-[16/9]' },
+  { kind: 'photo', src: '/media/portrait/award-ceremony.png', alt: 'Alan at an award ceremony', caption: 'award ceremony', aspect: 'aspect-[3/4]', pos: '50% 30%' },
+  { kind: 'photo', src: '/media/music/orchestra-ensemble.jpg', alt: 'The school orchestra after a concert', caption: 'orchestra', aspect: 'aspect-[3/2]' },
+  { kind: 'note', text: 'played violin at Liceul de Arte Oradea and local orphanages, and wrote a song for 60+ students', color: '#CDEBE2' },
+  { kind: 'photo', src: '/media/hackathons/hackharvard-2025.jpg', alt: 'The team at HackHarvard 2025 in Cambridge, MA', caption: 'HackHarvard ’25, Cambridge MA', aspect: 'aspect-[4/3]' },
+  { kind: 'photo', src: '/media/swim/medals-rooftop.png', alt: 'The swim team with their medals', caption: 'another meet, more medals', aspect: 'aspect-[4/3]' },
+  { kind: 'photo', src: '/media/music/violin-wide.png', alt: 'Alan performing on a lit stage', caption: 'on stage', aspect: 'aspect-[4/3]' },
+  { kind: 'photo', src: '/media/vex/worlds-arena.jpeg', alt: 'The VEX World Championship arena', caption: 'the Worlds arena', aspect: 'aspect-[4/3]' },
+  { kind: 'note', big: '散打', text: 'I also practise Sanda, a Chinese martial art (no photos, sorry)', color: '#FFD3C2' },
+]
+
 /* ---------------- page ---------------- */
 
 export function ConceptG() {
@@ -343,59 +362,78 @@ export function ConceptG() {
         </div>
 
         {/* pinboard */}
-        <div className="relative hidden h-[700px] lg:col-span-6 lg:block">
+        <div className="relative hidden h-[720px] lg:col-span-6 lg:block">
           <Polaroid
             src="/media/music/violin-portrait.jpg"
             alt="Alan playing violin on stage"
             caption="on stage"
             rotate={-6}
             aspect="aspect-[4/5]"
-            className="absolute top-0 left-[2%] z-10 w-[210px]"
+            className="absolute top-0 left-0 z-10 w-[190px]"
+          />
+          <Polaroid
+            src="/media/hackathons/hackharvard-win.jpg"
+            alt="Alan holding the first-place award at HackHarvard China"
+            caption="1st place!!"
+            rotate={3}
+            aspect="aspect-[4/5]"
+            pos="50% 40%"
+            className="absolute top-6 left-[34%] z-20 w-[200px]"
           />
           <Polaroid
             src="/media/vex/worlds-team.jpeg"
             alt="Team 15520X at the VEX World Championship"
-            caption="VEX Worlds!"
-            rotate={4}
-            className="absolute top-4 right-0 z-10 w-[270px]"
+            caption="VEX Worlds"
+            rotate={-3}
+            className="absolute top-0 right-0 z-10 w-[230px]"
           />
           <Screen
             src="/media/projects/scribe/redesign-home.jpg"
             alt="The Scribe home screen"
-            rotate={-3}
-            className="absolute top-[250px] left-[30%] z-20 w-[330px]"
+            rotate={-4}
+            tape={false}
+            className="absolute top-[300px] left-[2%] z-10 w-[270px]"
           />
-          <Note className="top-[218px] left-[34%]" size="text-[22px]" color={ACCENT}>
+          <Note className="top-[262px] left-[6%]" size="text-[22px]" color={ACCENT}>
             my study app ↓
           </Note>
           <Polaroid
-            src="/media/swim/team.jpg"
-            alt="Alan with the school swim team"
-            caption="swim team"
+            src="/media/tech/pair-coding.jpg"
+            alt="Alan pair coding with a teammate"
+            caption="pair coding"
             rotate={5}
-            className="absolute bottom-[30px] left-0 z-30 w-[240px]"
+            aspect="aspect-[4/5]"
+            className="absolute top-[290px] right-[24%] z-30 w-[180px]"
           />
           <Polaroid
-            src="/media/hackathons/hackharvard-china.jpg"
-            alt="The Scribe team receiving first place at HackHarvard China"
-            caption="1st at HackHarvard China"
+            src="/media/loops/freestyle.jpg"
+            alt="Alan swimming in a race"
+            caption="in the pool"
             rotate={-4}
-            className="absolute right-[2%] bottom-0 z-30 w-[260px]"
+            aspect="aspect-[16/10]"
+            className="absolute bottom-0 left-[8%] z-30 w-[260px]"
           />
-          <div className="absolute top-[400px] right-[-10px] z-30 w-[150px]">
-            <Sticky rotate={6} color="#FFC9D6" className="p-4">
-              <p className={`${hand} text-[22px] leading-tight`}>
+          <Polaroid
+            src="/media/vex/team.png"
+            alt="Alan with VEX team 15520X and their robot"
+            caption="team 15520X"
+            rotate={4}
+            aspect="aspect-[4/5]"
+            className="absolute right-0 bottom-6 z-20 w-[200px]"
+          />
+          <div className="absolute top-[250px] right-[-6px] z-40 w-[140px]">
+            <Sticky rotate={7} color="#FFC9D6" className="p-4">
+              <p className={`${hand} text-[21px] leading-tight`}>
                 Grade 8 violin
                 <br />+ piano ♪
               </p>
             </Sticky>
           </div>
-          <div className="f-fly absolute top-[300px] left-[-6%] z-30 h-16 w-20" aria-hidden>
+          <div className="f-fly absolute top-[600px] left-[-4%] z-40 h-14 w-16" aria-hidden>
             <Bee />
           </div>
-          <Doodle kind="star" className="top-[20px] left-[52%] h-9 w-9" color={ACCENT} />
-          <Doodle kind="spiral" className="bottom-[250px] left-[42%] h-10 w-10" color={`${INK}88`} />
-          <Doodle kind="sparkle" className="right-[34%] bottom-[20px] h-8 w-8" color={INK} />
+          <Doodle kind="star" className="top-[230px] left-[30%] h-8 w-8" color={ACCENT} />
+          <Doodle kind="sparkle" className="bottom-[230px] left-[48%] h-8 w-8" color={INK} />
         </div>
 
         {/* phones: a strip of photos */}
@@ -403,8 +441,9 @@ export function ConceptG() {
           {[
             ['/media/music/violin-portrait.jpg', 'on stage', -4],
             ['/media/vex/worlds-team.jpeg', 'VEX Worlds!', 3],
-            ['/media/swim/team.jpg', 'swim team', -2],
-            ['/media/hackathons/hackharvard-china.jpg', '1st at HackHarvard China', 4],
+            ['/media/hackathons/hackharvard-win.jpg', '1st place!!', -2],
+            ['/media/loops/freestyle.jpg', 'in the pool', 4],
+            ['/media/tech/pair-coding.jpg', 'pair coding', -3],
           ].map(([src, cap, r]) => (
             <Polaroid
               key={src as string}
@@ -655,27 +694,28 @@ export function ConceptG() {
         </div>
       </section>
 
-      {/* ============ off-screen ============ */}
+      {/* ============ camera roll ============ */}
       <section className="relative mx-auto max-w-[92rem] px-6 pb-16 md:px-14 md:pb-24">
-        <SceneTag n="6">when I’m not at a screen</SceneTag>
-        <div className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-6">
-          <div>
-            <Polaroid src="/media/swim/team.jpg" alt="The school swim team" caption={`${SWIM_MEDAL_TOTAL} medals`} rotate={-3} />
-            <Body className="mt-6 text-[16px]">School swim team: three-time team MVP and one school record.</Body>
-          </div>
-          <div className="sm:mt-12">
-            <Polaroid src="/media/vex/worlds-arena.jpeg" alt="The VEX World Championship arena" caption="VEX Worlds" rotate={2.5} />
-            <Body className="mt-6 text-[16px]">Team 15520X: Excellence Award at Alpine Robo Games, then the World Championship.</Body>
-          </div>
-          <div>
-            <figure className="bg-white p-3 pb-2 shadow-[0_14px_40px_rgba(26,24,20,0.18)]" style={{ transform: 'rotate(-1.5deg)' }}>
-              <div className={`${display} grid aspect-[4/3] place-items-center text-[6rem] font-bold text-white`} style={{ background: ACCENT }}>
-                散打
-              </div>
-              <figcaption className={`${hand} mt-1.5 text-center text-[22px]`}>Sanda</figcaption>
-            </figure>
-            <Body className="mt-6 text-[16px]">I practise Sanda, a Chinese martial art.</Body>
-          </div>
+        <SceneTag n="6">camera roll (when I’m not at a screen)</SceneTag>
+        <div className="mt-10 columns-2 gap-5 md:columns-3 lg:columns-4 [&>*]:mb-6 [&>*]:break-inside-avoid">
+          {ROLL.map((r, i) =>
+            r.kind === 'photo' ? (
+              <Polaroid
+                key={r.src}
+                src={r.src}
+                alt={r.alt}
+                caption={r.caption}
+                rotate={[-3, 2, -1.5, 3, -2.5, 1.5][i % 6]}
+                aspect={r.aspect}
+                pos={r.pos}
+              />
+            ) : (
+              <Sticky key={r.text} rotate={[2, -3, 1.5][i % 3]} color={r.color}>
+                {r.big && <p className={`${display} text-[2.4rem] leading-none font-bold tracking-[-0.03em]`}>{r.big}</p>}
+                <p className={`${hand} mt-1 text-[22px] leading-tight`}>{r.text}</p>
+              </Sticky>
+            ),
+          )}
         </div>
       </section>
 
