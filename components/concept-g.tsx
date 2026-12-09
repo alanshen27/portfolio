@@ -301,64 +301,126 @@ export function ConceptG() {
       </nav>
 
       {/* ============ hero collage ============ */}
-      <header className="relative mx-auto max-w-[92rem] px-6 pt-8 pb-28 md:min-h-[92vh] md:px-14 md:pt-16">
-        {/* photos around the name */}
-        <Polaroid
-          src="/media/music/violin-portrait.jpg"
-          alt="Alan playing violin on stage"
-          caption="on stage"
-          rotate={-7}
-          aspect="aspect-[4/5]"
-          className="absolute top-2 right-[6%] z-10 hidden w-[190px] lg:block"
-        />
-        <Polaroid
-          src="/media/swim/team.jpg"
-          alt="Alan with the school swim team"
-          caption="swim team"
-          rotate={5}
-          className="absolute right-[24%] bottom-10 z-10 hidden w-[220px] lg:block"
-        />
-        <Polaroid
-          src="/media/vex/worlds-team.jpeg"
-          alt="Team 15520X at the VEX World Championship"
-          caption="VEX Worlds"
-          rotate={-3}
-          className="absolute right-[2%] bottom-24 z-10 hidden w-[240px] lg:block"
-        />
+      <header className="relative mx-auto grid max-w-[92rem] gap-10 px-6 pt-6 pb-16 md:px-14 md:pt-10 lg:grid-cols-12 lg:gap-6">
+        <div className="relative z-20 lg:col-span-6">
+          <h1 className={`${display} text-[clamp(4.5rem,10vw,9.5rem)] leading-[0.84] font-bold tracking-[-0.06em]`}>
+            <span className="flex items-center gap-[0.15em]">
+              <Eyes />
+              alan
+            </span>
+            <span className="block pl-[0.6em]">shen</span>
+          </h1>
+          <p className={`${display} mt-8 max-w-[22ch] text-[clamp(1.6rem,2.5vw,2.4rem)] leading-[1.1] font-medium tracking-[-0.03em]`}>
+            I build <Mark>education software</Mark>, contribute to research on <Mark>AI and language learning</Mark>, and write and
+            perform <Mark>music</Mark>.
+          </p>
+          <p className={`${hand} mt-3 rotate-[-2deg] text-[28px]`} style={{ color: ACCENT }}>
+            (also: swimming, robotics, and Sanda)
+          </p>
+          <div className="mt-8 flex flex-wrap items-start gap-6">
+            <Sticky rotate={-2.5} className="w-[290px]">
+              <p className={`${hand} text-[28px] leading-none`}>currently…</p>
+              <ul className={`${hand} mt-3 space-y-1 text-[22px] leading-tight`}>
+                <li>☐ IB Diploma at Le Rosey</li>
+                <li>☑ Scribe redesign</li>
+                <li>☐ Studious redesign</li>
+                <li>☐ building Beehave and Duet</li>
+                <li>☐ violin + piano practice</li>
+              </ul>
+            </Sticky>
+            <div className={`${hand} mt-4 rotate-2 text-[22px] leading-snug`}>
+              <p>
+                based in <Mark>Rolle, Switzerland</Mark>
+              </p>
+              <p className="mt-2">
+                <span style={{ color: ACCENT }}>~8,000</span> people use Scribe
+              </p>
+              <p className="mt-2">
+                USACO <span style={{ color: ACCENT }}>Gold</span>
+              </p>
+            </div>
+          </div>
+        </div>
 
-        <h1 className={`${display} relative z-20 text-[clamp(4.5rem,14vw,13.5rem)] leading-[0.84] font-bold tracking-[-0.06em]`}>
-          <span className="flex items-center gap-[0.15em]">
-            <Eyes />
-            alan
-          </span>
-          <span className="block pl-[0.6em]">shen</span>
-        </h1>
+        {/* pinboard */}
+        <div className="relative hidden h-[700px] lg:col-span-6 lg:block">
+          <Polaroid
+            src="/media/music/violin-portrait.jpg"
+            alt="Alan playing violin on stage"
+            caption="on stage"
+            rotate={-6}
+            aspect="aspect-[4/5]"
+            className="absolute top-0 left-[2%] z-10 w-[210px]"
+          />
+          <Polaroid
+            src="/media/vex/worlds-team.jpeg"
+            alt="Team 15520X at the VEX World Championship"
+            caption="VEX Worlds!"
+            rotate={4}
+            className="absolute top-4 right-0 z-10 w-[270px]"
+          />
+          <Screen
+            src="/media/projects/scribe/redesign-home.jpg"
+            alt="The Scribe home screen"
+            rotate={-3}
+            className="absolute top-[250px] left-[30%] z-20 w-[330px]"
+          />
+          <Note className="top-[218px] left-[34%]" size="text-[22px]" color={ACCENT}>
+            my study app ↓
+          </Note>
+          <Polaroid
+            src="/media/swim/team.jpg"
+            alt="Alan with the school swim team"
+            caption="swim team"
+            rotate={5}
+            className="absolute bottom-[30px] left-0 z-30 w-[240px]"
+          />
+          <Polaroid
+            src="/media/hackathons/hackharvard-china.jpg"
+            alt="The Scribe team receiving first place at HackHarvard China"
+            caption="1st at HackHarvard China"
+            rotate={-4}
+            className="absolute right-[2%] bottom-0 z-30 w-[260px]"
+          />
+          <div className="absolute top-[400px] right-[-10px] z-30 w-[150px]">
+            <Sticky rotate={6} color="#FFC9D6" className="p-4">
+              <p className={`${hand} text-[22px] leading-tight`}>
+                Grade 8 violin
+                <br />+ piano ♪
+              </p>
+            </Sticky>
+          </div>
+          <div className="f-fly absolute top-[300px] left-[-6%] z-30 h-16 w-20" aria-hidden>
+            <Bee />
+          </div>
+          <Doodle kind="star" className="top-[20px] left-[52%] h-9 w-9" color={ACCENT} />
+          <Doodle kind="spiral" className="bottom-[250px] left-[42%] h-10 w-10" color={`${INK}88`} />
+          <Doodle kind="sparkle" className="right-[34%] bottom-[20px] h-8 w-8" color={INK} />
+        </div>
 
-        <p className={`${display} relative z-20 mt-10 max-w-[22ch] text-[clamp(1.8rem,3.2vw,3rem)] leading-[1.08] font-medium tracking-[-0.03em]`}>
-          I build <Mark>education software</Mark>, contribute to research on <Mark>AI and language learning</Mark>, and write and perform{' '}
-          <Mark>music</Mark>.
-        </p>
-        <p className={`${hand} relative z-20 mt-4 rotate-[-2deg] text-[30px]`} style={{ color: ACCENT }}>
-          (also: swimming, robotics, and Sanda)
-        </p>
-        <Sticky rotate={-2.5} className="relative z-20 mt-10 w-[300px]">
-          <p className={`${hand} text-[28px] leading-none`}>currently…</p>
-          <ul className={`${hand} mt-3 space-y-1 text-[22px] leading-tight`}>
-            <li>☐ IB Diploma at Le Rosey</li>
-            <li>☑ Scribe redesign</li>
-            <li>☐ Studious redesign</li>
-            <li>☐ building Beehave and Duet</li>
-            <li>☐ violin + piano practice</li>
-          </ul>
-        </Sticky>
-        <Doodle kind="star" className="top-[44%] left-[46%] hidden h-10 w-10 lg:block" color={ACCENT} />
-        <Doodle kind="spiral" className="bottom-[18%] left-[42%] hidden h-12 w-12 lg:block" color={`${INK}88`} />
-        <Doodle kind="sparkle" className="top-[6%] left-[44%] hidden h-8 w-8 lg:block" color={INK} />
+        {/* phones: a strip of photos */}
+        <div className="-mx-6 flex gap-4 overflow-x-auto px-6 pb-4 lg:hidden">
+          {[
+            ['/media/music/violin-portrait.jpg', 'on stage', -4],
+            ['/media/vex/worlds-team.jpeg', 'VEX Worlds!', 3],
+            ['/media/swim/team.jpg', 'swim team', -2],
+            ['/media/hackathons/hackharvard-china.jpg', '1st at HackHarvard China', 4],
+          ].map(([src, cap, r]) => (
+            <Polaroid
+              key={src as string}
+              src={src as string}
+              alt={cap as string}
+              caption={cap as string}
+              rotate={r as number}
+              className="w-[190px] shrink-0"
+            />
+          ))}
+        </div>
       </header>
 
       <Squiggle />
       {/* ============ scene 1: Scribe ============ */}
-      <section className="relative mx-auto max-w-[92rem] px-6 py-24 md:px-14 md:py-36">
+      <section className="relative mx-auto max-w-[92rem] px-6 py-16 md:px-14 md:py-24">
         <SceneTag n="1">Scribe, the study app my friends and I made</SceneTag>
         <div className="relative mt-6">
           <p className={`${display} relative z-10 text-[clamp(7rem,24vw,23rem)] leading-[0.8] font-bold tracking-[-0.07em]`}>
@@ -398,7 +460,7 @@ export function ConceptG() {
         className="relative mx-3 mt-16 rounded-[18px] border-[10px] text-white md:mx-8"
         style={{ background: CHALK, borderColor: '#8A6543', boxShadow: 'inset 0 0 80px rgba(0,0,0,0.35)' }}
       >
-        <div className="mx-auto max-w-[92rem] px-6 py-24 md:px-14 md:py-32">
+        <div className="mx-auto max-w-[92rem] px-6 py-24 md:px-14 md:py-24">
           <SceneTag n="2" light>
             Studious, for teachers (since 2023!)
           </SceneTag>
@@ -454,7 +516,7 @@ export function ConceptG() {
 
       <Squiggle />
       {/* ============ scene 3: Beehave ============ */}
-      <section className="relative mx-auto max-w-[92rem] px-6 py-24 md:px-14 md:py-36">
+      <section className="relative mx-auto max-w-[92rem] px-6 py-16 md:px-14 md:py-24">
         <SceneTag n="3">Beehave, the bee that keeps me focused</SceneTag>
         <div className="relative mt-10 grid items-center gap-12 md:grid-cols-12">
           <div className="relative md:col-span-6">
@@ -493,7 +555,7 @@ export function ConceptG() {
       </section>
 
       {/* ============ scene 4: Duet ============ */}
-      <section className="relative overflow-hidden py-24 md:py-36">
+      <section className="relative overflow-hidden py-16 md:py-24">
         {/* a stave runs across the scene */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[22%] space-y-5 md:space-y-7">
           {[0, 1, 2, 3, 4].map((i) => (
@@ -554,7 +616,7 @@ export function ConceptG() {
 
       <Squiggle />
       {/* ============ music ============ */}
-      <section className="relative mx-auto max-w-[92rem] px-6 py-24 md:px-14 md:py-36">
+      <section className="relative mx-auto max-w-[92rem] px-6 py-16 md:px-14 md:py-24">
         <SceneTag n="5">music (go on, press a key)</SceneTag>
         <div className="mt-10 grid gap-14 md:grid-cols-12">
           <div className="md:col-span-7">
@@ -594,7 +656,7 @@ export function ConceptG() {
       </section>
 
       {/* ============ off-screen ============ */}
-      <section className="relative mx-auto max-w-[92rem] px-6 pb-24 md:px-14 md:pb-36">
+      <section className="relative mx-auto max-w-[92rem] px-6 pb-16 md:px-14 md:pb-24">
         <SceneTag n="6">when I’m not at a screen</SceneTag>
         <div className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-6">
           <div>
