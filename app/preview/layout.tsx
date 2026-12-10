@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Anton, Bricolage_Grotesque, Caveat, Instrument_Serif } from 'next/font/google'
+import { Anton, Bricolage_Grotesque, Caveat, Geist, Instrument_Serif } from 'next/font/google'
 
 const bricolage = Bricolage_Grotesque({
   variable: '--font-bricolage',
@@ -17,6 +17,12 @@ const anton = Anton({
   variable: '--font-anton',
   subsets: ['latin'],
   weight: '400',
+})
+
+const geist = Geist({
+  variable: '--font-geist',
+  subsets: ['latin'],
+  weight: 'variable',
 })
 
 const serif = Instrument_Serif({
@@ -37,7 +43,7 @@ export default function PreviewLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className={`${bricolage.variable} ${caveat.variable} ${anton.variable} ${serif.variable}`}>
+    <div className={`${bricolage.variable} ${caveat.variable} ${anton.variable} ${serif.variable} ${geist.variable}`}>
       {/* The previews carry their own navigation and contact */}
       <style>{`#top > header, #top > footer { display: none; } main img { filter: none !important; }`}</style>
       {children}

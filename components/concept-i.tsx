@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AWARDS, EMAIL, HOME_INTRO, MUSIC_INTRO, PROJECTS, SITE_NAV, SWIM_MEDAL_TOTAL } from '@/app/data'
 
 /**
- * Preview-only concept I: quiet aura. Near-black, one serif, almost no colour.
+ * Preview-only concept I: quiet aura. Near-black, one grotesk with a serif italic accent, almost no colour.
  * The loud part is the hero: three cut-outs of Alan orbit slowly in 3D in
  * front of his name, and the whole stage leans toward the cursor.
  */
@@ -15,8 +15,9 @@ const BG = '#0B0B0C'
 const FG = '#ECE9E2'
 const DIM = '#8A877F'
 const LINE = '#ffffff1a'
-const serif = 'font-[family-name:var(--font-iserif)]'
-const mono = 'font-[family-name:var(--font-jetbrains)]'
+const serif = 'font-[family-name:var(--font-geist)] font-medium'
+const accent = 'font-[family-name:var(--font-iserif)] font-normal italic tracking-[-0.01em]'
+const mono = 'font-[family-name:var(--font-geist)]'
 
 const byId = (id: string) => PROJECTS.find((p) => p.id === id)!
 
@@ -112,7 +113,7 @@ function Orbit({ onFront }: { onFront: (i: number) => void }) {
 
 function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <p className={`${mono} text-[11px] uppercase tracking-[0.2em] ${className}`} style={{ color: DIM }}>
+    <p className={`${mono} text-[11px] uppercase tracking-[0.08em] ${className}`} style={{ color: DIM }}>
       {children}
     </p>
   )
@@ -180,7 +181,7 @@ export function ConceptI() {
       `}</style>
 
       {/* nav */}
-      <nav aria-label="Primary" className={`${mono} relative z-30 flex flex-wrap items-center justify-between gap-4 px-6 py-6 text-[11px] uppercase tracking-[0.2em] md:px-12`}>
+      <nav aria-label="Primary" className={`${mono} relative z-30 flex flex-wrap items-center justify-between gap-4 px-6 py-6 text-[11px] uppercase tracking-[0.08em] md:px-12`}>
         <Link href="/">Alan Shen</Link>
         <div className="flex flex-wrap items-center gap-x-7 gap-y-2" style={{ color: DIM }}>
           {SITE_NAV.filter((n) => n.href !== '/').map((n) => (
@@ -204,9 +205,9 @@ export function ConceptI() {
         />
         {/* the name sits behind him */}
         <h1
-          className={`${serif} pointer-events-none absolute inset-x-0 top-[6%] text-center text-[clamp(5rem,21vw,23rem)] leading-[0.8] tracking-[-0.04em]`}
+          className={`${serif} pointer-events-none absolute inset-x-0 top-[6%] text-center text-[clamp(4rem,15.5vw,17rem)] leading-[0.85] tracking-[-0.055em]`}
         >
-          Alan <span className="italic">Shen</span>
+          Alan <span className={accent}>Shen</span>
         </h1>
 
         <Orbit onFront={setFront} />
@@ -230,12 +231,12 @@ export function ConceptI() {
       {/* ============ intro ============ */}
       <section className="mx-auto max-w-[78rem] px-6 py-24 md:px-12 md:py-36">
         <Label>Rolle, Switzerland · IB Diploma, Institut Le Rosey</Label>
-        <p className={`${serif} mt-8 text-[clamp(2rem,4.6vw,4.4rem)] leading-[1.05] tracking-[-0.02em]`}>{HOME_INTRO}</p>
+        <p className={`${serif} mt-8 text-[clamp(1.7rem,3.3vw,3.2rem)] leading-[1.12] tracking-[-0.035em]`}>{HOME_INTRO}</p>
         <dl className="mt-20 grid grid-cols-2 gap-y-10 border-t pt-10 sm:grid-cols-3 lg:grid-cols-5" style={{ borderColor: LINE }}>
           {NUMBERS.map(([big, small]) => (
             <div key={small}>
-              <dt className={`${serif} text-[clamp(2.4rem,4vw,3.6rem)] leading-none`}>{big}</dt>
-              <dd className={`${mono} mt-3 text-[11px] uppercase tracking-[0.16em]`} style={{ color: DIM }}>
+              <dt className={`${serif} text-[clamp(2rem,3.2vw,3rem)] leading-none tracking-[-0.04em]`}>{big}</dt>
+              <dd className={`${mono} mt-3 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
                 {small}
               </dd>
             </div>
@@ -257,13 +258,13 @@ export function ConceptI() {
                 <Label>
                   0{i + 1} · {p.timeframe}
                 </Label>
-                <h2 className={`${serif} mt-4 text-[clamp(4rem,8vw,7.5rem)] leading-[0.9] tracking-[-0.03em]`}>
-                  {i % 2 ? <span className="italic">{p.name}</span> : p.name}
+                <h2 className={`${serif} mt-4 text-[clamp(3.2rem,6.4vw,6rem)] leading-[0.95] tracking-[-0.05em]`}>
+                  {i % 2 ? <span className={accent}>{p.name}</span> : p.name}
                 </h2>
                 <p className="mt-6 max-w-[40ch] text-[17px] leading-relaxed" style={{ color: '#CFCBC2' }}>
                   {w.line}
                 </p>
-                <ul className={`${mono} mt-8 space-y-2 text-[11px] uppercase tracking-[0.16em]`} style={{ color: DIM }}>
+                <ul className={`${mono} mt-8 space-y-2 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
                   {w.facts.map((f) => (
                     <li key={f} className="flex gap-3">
                       <span style={{ color: w.tint }}>—</span>
@@ -271,7 +272,7 @@ export function ConceptI() {
                     </li>
                   ))}
                 </ul>
-                <div className={`${mono} mt-8 flex flex-wrap gap-6 text-[11px] uppercase tracking-[0.2em]`}>
+                <div className={`${mono} mt-8 flex flex-wrap gap-6 text-[11px] uppercase tracking-[0.08em]`}>
                   <Link href={`/work#${p.id}`} className="border-b pb-1 transition-colors hover:border-white" style={{ borderColor: LINE }}>
                     Read more
                   </Link>
@@ -307,13 +308,13 @@ export function ConceptI() {
                 className="group grid items-baseline gap-x-6 gap-y-1 border-b py-5 md:grid-cols-[18rem_1fr_auto]"
                 style={{ borderColor: LINE }}
               >
-                <span className={`${serif} text-[clamp(1.7rem,2.6vw,2.3rem)] leading-none transition-transform duration-300 group-hover:translate-x-2 group-hover:italic`}>
+                <span className={`${serif} text-[clamp(1.4rem,2.1vw,1.9rem)] leading-none tracking-[-0.035em] transition-transform duration-300 group-hover:translate-x-2 `}>
                   {p.name}
                 </span>
                 <span className="text-[15px]" style={{ color: DIM }}>
                   {p.outcome ?? p.description}
                 </span>
-                <span className={`${mono} text-[11px] uppercase tracking-[0.16em]`} style={{ color: DIM }}>
+                <span className={`${mono} text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
                   {p.timeframe ?? ''}
                 </span>
               </Link>
@@ -327,13 +328,13 @@ export function ConceptI() {
         <div className="mx-auto grid max-w-[92rem] items-end gap-6 px-6 pt-24 md:grid-cols-12 md:px-12 md:pt-32">
           <div className="pb-20 md:col-span-6 md:pb-32">
             <Label>Music</Label>
-            <h2 className={`${serif} mt-6 text-[clamp(3.4rem,7vw,7rem)] leading-[0.92] tracking-[-0.03em]`}>
-              Soloist, <span className="italic">three times.</span>
+            <h2 className={`${serif} mt-6 text-[clamp(2.8rem,5.6vw,5.6rem)] leading-[0.98] tracking-[-0.05em]`}>
+              Soloist, <span className={accent}>three times.</span>
             </h2>
             <p className="mt-8 max-w-[44ch] text-[17px] leading-relaxed" style={{ color: '#CFCBC2' }}>
               {MUSIC_INTRO}
             </p>
-            <div className={`${mono} mt-8 flex flex-wrap gap-6 text-[11px] uppercase tracking-[0.2em]`}>
+            <div className={`${mono} mt-8 flex flex-wrap gap-6 text-[11px] uppercase tracking-[0.08em]`}>
               <Link href="/music" className="border-b pb-1 transition-colors hover:border-white" style={{ borderColor: LINE }}>
                 The releases
               </Link>
@@ -356,8 +357,8 @@ export function ConceptI() {
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
             <Label>Off screen</Label>
-            <h2 className={`${serif} mt-6 text-[clamp(2.6rem,4.6vw,4.4rem)] leading-[0.95] tracking-[-0.02em]`}>
-              Pools, robots, <span className="italic">and Sanda.</span>
+            <h2 className={`${serif} mt-6 text-[clamp(2.2rem,3.8vw,3.6rem)] leading-[1] tracking-[-0.045em]`}>
+              Pools, robots, <span className={accent}>and Sanda.</span>
             </h2>
             <p className="mt-6 max-w-[34ch] text-[16px] leading-relaxed" style={{ color: DIM }}>
               {SWIM_MEDAL_TOTAL} swimming medals and three-time team MVP. VEX team 15520X at the World Championship. I also practise
@@ -370,7 +371,7 @@ export function ConceptI() {
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[10px]">
                   <Image src={src} alt={cap} fill sizes="35vw" className="object-cover opacity-90 transition duration-700 hover:scale-[1.04] hover:opacity-100" />
                 </div>
-                <figcaption className={`${mono} mt-3 text-[11px] uppercase tracking-[0.16em]`} style={{ color: DIM }}>
+                <figcaption className={`${mono} mt-3 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
                   {cap}
                 </figcaption>
               </figure>
@@ -383,15 +384,15 @@ export function ConceptI() {
       <section className="mx-auto grid max-w-[92rem] gap-10 border-t px-6 py-24 md:grid-cols-12 md:px-12 md:py-36" style={{ borderColor: LINE }}>
         <div className="md:col-span-4">
           <Label>Record</Label>
-          <Link href="/path" className={`${mono} mt-6 inline-block border-b pb-1 text-[11px] uppercase tracking-[0.2em] transition-colors hover:border-white`} style={{ borderColor: LINE }}>
+          <Link href="/path" className={`${mono} mt-6 inline-block border-b pb-1 text-[11px] uppercase tracking-[0.08em] transition-colors hover:border-white`} style={{ borderColor: LINE }}>
             Everything, in order
           </Link>
         </div>
         <ol className="md:col-span-8">
           {AWARDS.map((a) => (
             <li key={a.id} className="grid grid-cols-[1fr_auto] items-baseline gap-6 border-b py-5 first:border-t" style={{ borderColor: LINE }}>
-              <span className={`${serif} text-[clamp(1.3rem,1.9vw,1.7rem)] leading-snug`}>{a.title}</span>
-              <span className={`${mono} text-[11px] uppercase tracking-[0.16em]`} style={{ color: DIM }}>
+              <span className={`${serif} text-[clamp(1.05rem,1.4vw,1.3rem)] leading-snug tracking-[-0.02em]`}>{a.title}</span>
+              <span className={`${mono} text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
                 {a.date ?? ''}
               </span>
             </li>
@@ -402,8 +403,8 @@ export function ConceptI() {
       {/* ============ contact ============ */}
       <a href={`mailto:${EMAIL}`} className="group relative block overflow-hidden border-t px-6 py-28 text-center md:py-44" style={{ borderColor: LINE }}>
         <div aria-hidden className="i-halo pointer-events-none absolute top-1/2 left-1/2 h-[60vh] w-[60vh] rounded-full blur-[100px]" style={{ background: 'radial-gradient(circle, #F5E9D4 0%, #8F7FB8 40%, transparent 68%)', opacity: 0.4 }} />
-        <span className={`${serif} relative block text-[clamp(4rem,14vw,14rem)] leading-[0.85] tracking-[-0.04em]`}>
-          Say <span className="italic">hello.</span>
+        <span className={`${serif} relative block text-[clamp(3.6rem,12vw,12rem)] leading-[0.9] tracking-[-0.055em]`}>
+          Say <span className={accent}>hello.</span>
         </span>
         <span className={`${mono} relative mt-10 inline-block border-b pb-1 text-[12px] tracking-[0.14em] transition-colors group-hover:border-white`} style={{ borderColor: LINE }}>
           {EMAIL}
