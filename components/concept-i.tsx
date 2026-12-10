@@ -3,7 +3,23 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AWARDS, EMAIL, HOME_INTRO, MUSIC_INTRO, PROJECTS, SITE_NAV, SWIM_MEDAL_TOTAL } from '@/app/data'
+import {
+  AWARDS,
+  EMAIL,
+  FACTS,
+  HIGHLIGHTS,
+  HOME_BIO,
+  HOME_INTRO,
+  MUSIC_INTRO,
+  MUSIC_RELEASES,
+  NOTES,
+  PROJECTS,
+  PUBLICATIONS,
+  SITE_NAV,
+  SWIM_MEDAL_TOTAL,
+  VOLUNTEERING,
+} from '@/app/data'
+import { PORTFOLIO_WORKS } from '@/app/music-technology/works'
 
 /**
  * Preview-only concept I: quiet aura. Near-black, one grotesk with a serif italic accent, almost no colour.
@@ -126,6 +142,7 @@ const WORK = [
     img: '/media/projects/scribe/redesign-home.jpg',
     line: 'A study app that turns your notes into guided practice. I started it with friends and lead development.',
     facts: ['~8,000 users', '27 countries', '1st, HackHarvard China ’25'],
+    note: NOTES.scribe[3],
   },
   {
     id: 'project1',
@@ -133,6 +150,7 @@ const WORK = [
     img: '/media/projects/studious/redesign-marking.jpg',
     line: 'A learning-management system for teachers. I started it in 2023 and lead development with seven students.',
     facts: ['in teacher testing, Romania', '3 school demos', '4 pilots planned, Nepal'],
+    note: NOTES.studious[4],
   },
   {
     id: 'project-beehave',
@@ -140,6 +158,7 @@ const WORK = [
     img: '/media/projects/beehave/home.jpg',
     line: 'A macOS focus companion. A cartoon bee notices when you drift and tells you off out loud.',
     facts: ['macOS menu bar app', 'camera frames never stored', 'beehave.study'],
+    note: '',
   },
   {
     id: 'project-duet',
@@ -147,24 +166,40 @@ const WORK = [
     img: '/media/projects/duet/waits.jpg',
     line: 'A practice companion for violin and piano. It waits for the phrase to finish, then gives one piece of feedback.',
     facts: ['iOS app and coach server', 'one note for the teacher', 'goduet.app'],
+    note: '',
   },
 ]
 const REST = PROJECTS.filter((p) => !WORK.some((w) => w.id === p.id))
 
-const NUMBERS = [
-  ['~8,000', 'people using Scribe'],
-  ['27', 'countries'],
-  ['1st', 'HackHarvard China ’25'],
-  ['Gold', 'USACO division'],
-  [`${SWIM_MEDAL_TOTAL}`, 'swimming medals'],
+type Tile = { src: string; video?: string; cap: string }
+const TILES: Tile[] = [
+  { src: '/media/loops/driver.jpg', video: '/media/vex/driver.mp4', cap: 'driver control, VEX team 15520X' },
+  { src: '/media/loops/reel.jpg', video: '/media/swim/reel.mp4', cap: 'training in China' },
+  { src: '/media/vex/worlds-team.jpeg', cap: 'at Worlds' },
+  { src: '/media/loops/freestyle.jpg', video: '/media/loops/freestyle.mp4', cap: 'race day' },
+  { src: '/media/tech/check-in.jpg', video: '/media/tech/check-in.mp4', cap: 'arriving with the team' },
+  { src: '/media/swim/lake-medals.webp', cap: 'after the 2026 MLS open water relay' },
+  { src: '/media/tech/robot-build.jpg', cap: 'building the robot' },
+  { src: '/media/service/romania-housing.png', cap: 'with the housing volunteers near Oradea, Romania, 2025' },
 ]
 
-const PHOTOS = [
-  ['/media/loops/freestyle.jpg', 'race day'],
-  ['/media/vex/worlds-team.jpeg', 'VEX Worlds, team 15520X'],
-  ['/media/swim/lake-medals.webp', 'swim team'],
-  ['/media/service/romania-housing.png', 'building homes near Oradea'],
-]
+const PERFORMANCES = PORTFOLIO_WORKS.filter((w) => w.video)
+
+/** A muted loop that only plays while it is on screen. */
+function Loop({ src, poster, alt }: { src: string; poster: string; alt: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) v.play().catch(() => {})
+      else v.pause()
+    }, { threshold: 0.25 })
+    io.observe(v)
+    return () => io.disconnect()
+  }, [])
+  return <video ref={ref} src={src} poster={poster} muted loop playsInline preload="none" aria-label={alt} className="absolute inset-0 h-full w-full object-cover" />
+}
 
 /* ---------------- page ---------------- */
 
@@ -229,17 +264,35 @@ export function ConceptI() {
       </header>
 
       {/* ============ intro ============ */}
-      <section className="mx-auto max-w-[78rem] px-6 py-24 md:px-12 md:py-36">
-        <Label>Rolle, Switzerland · IB Diploma, Institut Le Rosey</Label>
-        <p className={`${serif} mt-8 text-[clamp(1.7rem,3.3vw,3.2rem)] leading-[1.12] tracking-[-0.035em]`}>{HOME_INTRO}</p>
-        <dl className="mt-20 grid grid-cols-2 gap-y-10 border-t pt-10 sm:grid-cols-3 lg:grid-cols-5" style={{ borderColor: LINE }}>
-          {NUMBERS.map(([big, small]) => (
-            <div key={small}>
-              <dt className={`${serif} text-[clamp(2rem,3.2vw,3rem)] leading-none tracking-[-0.04em]`}>{big}</dt>
-              <dd className={`${mono} mt-3 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
-                {small}
+      <section className="mx-auto max-w-[92rem] px-6 py-20 md:px-12 md:py-28">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <Label>Rolle, Switzerland · IB Diploma, Institut Le Rosey</Label>
+            <p className={`${serif} mt-6 text-[clamp(1.7rem,3.1vw,3rem)] leading-[1.12] tracking-[-0.035em]`}>{HOME_INTRO}</p>
+            <p className="mt-8 max-w-[62ch] text-[16px] leading-relaxed" style={{ color: '#CFCBC2' }}>
+              {HOME_BIO}
+            </p>
+          </div>
+          <dl className="self-end md:col-span-4 md:col-start-9">
+            {FACTS.map((f) => (
+              <div key={f.label} className="grid grid-cols-[7rem_1fr] gap-4 border-t py-3" style={{ borderColor: LINE }}>
+                <dt className={`${mono} pt-0.5 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
+                  {f.label}
+                </dt>
+                <dd className="text-[14px]">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <dl className="mt-16 grid grid-cols-2 gap-x-6 gap-y-10 border-t pt-8 md:grid-cols-3 lg:grid-cols-6" style={{ borderColor: LINE }}>
+          {HIGHLIGHTS.map((h) => (
+            <Link key={h.label} href={h.href} className="group block">
+              <dt className={`${serif} ${h.compact ? 'text-[clamp(1.3rem,1.9vw,1.8rem)]' : 'text-[clamp(1.7rem,2.5vw,2.4rem)]'} leading-none tracking-[-0.04em]`}>{h.value}</dt>
+              <dd className={`${mono} mt-3 text-[11px] uppercase tracking-[0.08em]`}>{h.label}</dd>
+              <dd className="mt-1.5 text-[13px] leading-snug transition-colors group-hover:text-white" style={{ color: DIM }}>
+                {h.detail}
               </dd>
-            </div>
+            </Link>
           ))}
         </dl>
       </section>
@@ -253,7 +306,7 @@ export function ConceptI() {
         {WORK.map((w, i) => {
           const p = byId(w.id)
           return (
-            <article key={w.id} className="grid items-center gap-10 py-20 md:grid-cols-12 md:py-32">
+            <article key={w.id} className="grid items-center gap-10 border-b py-16 last:border-b-0 md:grid-cols-12 md:py-20" style={{ borderColor: LINE }}>
               <div className={`md:col-span-5 ${i % 2 ? 'md:order-2 md:col-start-8' : ''}`}>
                 <Label>
                   0{i + 1} · {p.timeframe}
@@ -264,7 +317,15 @@ export function ConceptI() {
                 <p className="mt-6 max-w-[40ch] text-[17px] leading-relaxed" style={{ color: '#CFCBC2' }}>
                   {w.line}
                 </p>
-                <ul className={`${mono} mt-8 space-y-2 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
+                <p className="mt-4 max-w-[52ch] text-[14px] leading-relaxed" style={{ color: DIM }}>
+                  {w.note || p.description}
+                </p>
+                {p.tags && (
+                  <p className={`${mono} mt-4 text-[12px]`} style={{ color: DIM }}>
+                    {[p.role, ...p.tags].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+                <ul className={`${mono} mt-6 space-y-2 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
                   {w.facts.map((f) => (
                     <li key={f} className="flex gap-3">
                       <span style={{ color: w.tint }}>—</span>
@@ -323,10 +384,35 @@ export function ConceptI() {
         </ul>
       </section>
 
+      {/* ============ research ============ */}
+      <section className="mx-auto grid max-w-[92rem] gap-10 border-t px-6 py-20 md:grid-cols-12 md:px-12 md:py-28" style={{ borderColor: LINE }}>
+        <div className="md:col-span-5">
+          <Label>Research</Label>
+          <p className="mt-6 max-w-[52ch] text-[16px] leading-relaxed" style={{ color: '#CFCBC2' }}>
+            {NOTES.research[0]}
+          </p>
+        </div>
+        <ol className="md:col-span-6 md:col-start-7">
+          {PUBLICATIONS.map((pub) => (
+            <li key={pub.id} className="border-b py-5 first:border-t" style={{ borderColor: LINE }}>
+              <div className="flex items-baseline justify-between gap-6">
+                <span className={`${serif} text-[clamp(1.05rem,1.4vw,1.3rem)] leading-snug tracking-[-0.02em]`}>{pub.title}</span>
+                <span className={`${mono} shrink-0 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
+                  {pub.status}
+                </span>
+              </div>
+              <p className="mt-2 text-[13px] leading-snug" style={{ color: DIM }}>
+                {pub.authors} · {pub.venue} · {pub.date}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* ============ music ============ */}
       <section className="relative overflow-hidden border-t" style={{ borderColor: LINE }}>
         <div className="mx-auto grid max-w-[92rem] items-end gap-6 px-6 pt-24 md:grid-cols-12 md:px-12 md:pt-32">
-          <div className="pb-20 md:col-span-6 md:pb-32">
+          <div className="pb-12 md:col-span-6 md:pb-20">
             <Label>Music</Label>
             <h2 className={`${serif} mt-6 text-[clamp(2.8rem,5.6vw,5.6rem)] leading-[0.98] tracking-[-0.05em]`}>
               Soloist, <span className={accent}>three times.</span>
@@ -352,36 +438,117 @@ export function ConceptI() {
         </div>
       </section>
 
-      {/* ============ off screen ============ */}
-      <section className="mx-auto max-w-[92rem] border-t px-6 py-24 md:px-12 md:py-36" style={{ borderColor: LINE }}>
+      {/* ============ listen and watch ============ */}
+      <section className="mx-auto max-w-[92rem] border-t px-6 py-16 md:px-12 md:py-20" style={{ borderColor: LINE }}>
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
-            <Label>Off screen</Label>
-            <h2 className={`${serif} mt-6 text-[clamp(2.2rem,3.8vw,3.6rem)] leading-[1] tracking-[-0.045em]`}>
-              Pools, robots, <span className={accent}>and Sanda.</span>
-            </h2>
-            <p className="mt-6 max-w-[34ch] text-[16px] leading-relaxed" style={{ color: DIM }}>
-              {SWIM_MEDAL_TOTAL} swimming medals and three-time team MVP. VEX team 15520X at the World Championship. I also practise
-              Sanda, a Chinese martial art.
-            </p>
+            <Label>Releases</Label>
+            <ul className="mt-6 space-y-6">
+              {MUSIC_RELEASES.map((r) => (
+                <li key={r.id} className="grid grid-cols-[5rem_1fr] gap-4">
+                  <div className="relative aspect-square overflow-hidden rounded-[8px]">
+                    <Image src={r.cover} alt={`${r.title} cover`} fill sizes="80px" className="object-cover" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className={`${serif} text-[18px] tracking-[-0.02em]`}>{r.title}</p>
+                    <p className="text-[13px]" style={{ color: DIM }}>
+                      {r.type} · {r.artist}
+                      {r.links.map((l) => (
+                        <span key={l.label}>
+                          {' · '}
+                          <a href={l.href} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-white hover:underline">
+                            {l.label}
+                          </a>
+                        </span>
+                      ))}
+                    </p>
+                    {r.audio && <audio controls preload="none" src={r.audio} className="mt-3 h-8 w-full opacity-80" style={{ colorScheme: 'dark' }} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="grid grid-cols-2 gap-4 md:col-span-8">
-            {PHOTOS.map(([src, cap], i) => (
-              <figure key={src} className={i % 2 ? 'md:mt-12' : ''}>
-                <div className="relative aspect-[4/3] overflow-hidden rounded-[10px]">
-                  <Image src={src} alt={cap} fill sizes="35vw" className="object-cover opacity-90 transition duration-700 hover:scale-[1.04] hover:opacity-100" />
-                </div>
-                <figcaption className={`${mono} mt-3 text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
-                  {cap}
+          <div className="grid gap-4 sm:grid-cols-2 md:col-span-8">
+            {PERFORMANCES.map((w) => (
+              <figure key={w.id}>
+                <video controls preload="none" playsInline src={w.video!.src} poster={w.video!.poster} className="aspect-video w-full rounded-[10px] bg-black object-cover" />
+                <figcaption className="mt-3 flex items-baseline justify-between gap-4">
+                  <span className={`${serif} text-[17px] tracking-[-0.02em]`}>{w.title}</span>
+                  <Link href="/music-technology" className={`${mono} text-[11px] uppercase tracking-[0.08em] hover:text-white`} style={{ color: DIM }}>
+                    About the piece
+                  </Link>
                 </figcaption>
+                <p className="mt-1 text-[13px] leading-snug" style={{ color: DIM }}>
+                  {w.summary}
+                </p>
               </figure>
             ))}
           </div>
         </div>
       </section>
 
+      {/* ============ off screen ============ */}
+      <section className="mx-auto max-w-[92rem] border-t px-6 py-20 md:px-12 md:py-28" style={{ borderColor: LINE }}>
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <Label>Off screen</Label>
+            <h2 className={`${serif} mt-6 text-[clamp(2.2rem,3.8vw,3.6rem)] leading-[1] tracking-[-0.045em]`}>
+              Pools, robots, <span className={accent}>and Sanda.</span>
+            </h2>
+            <p className="mt-6 max-w-[40ch] text-[16px] leading-relaxed" style={{ color: '#CFCBC2' }}>
+              {SWIM_MEDAL_TOTAL} swimming medals and three-time team MVP. VEX team 15520X at the World Championship. I also practise
+              Sanda, a Chinese martial art.
+            </p>
+          </div>
+          <p className="self-end text-[14px] leading-relaxed md:col-span-6 md:col-start-7" style={{ color: DIM }}>
+            {NOTES.competition[0]}
+          </p>
+        </div>
+        <div className="mt-12 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {TILES.map((t) => (
+            <figure key={t.src}>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[10px] bg-black">
+                {t.video ? <Loop src={t.video} poster={t.src} alt={t.cap} /> : <Image src={t.src} alt={t.cap} fill sizes="25vw" className="object-cover" />}
+              </div>
+              <figcaption className="mt-2 text-[12px]" style={{ color: DIM }}>
+                {t.cap}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ service ============ */}
+      <section className="mx-auto grid max-w-[92rem] gap-10 border-t px-6 py-20 md:grid-cols-12 md:px-12 md:py-28" style={{ borderColor: LINE }}>
+        <div className="md:col-span-4">
+          <Label>Service</Label>
+        </div>
+        <ol className="md:col-span-8">
+          {VOLUNTEERING.map((v) => (
+            <li key={v.id} className="grid gap-x-8 gap-y-2 border-b py-6 first:border-t md:grid-cols-[16rem_1fr]" style={{ borderColor: LINE }}>
+              <div>
+                <p className={`${serif} text-[17px] leading-snug tracking-[-0.02em]`}>{v.organization}</p>
+                <p className="mt-1 text-[13px]" style={{ color: DIM }}>
+                  {v.role} · {v.start} – {v.end}
+                </p>
+              </div>
+              <div className="text-[14px] leading-relaxed" style={{ color: '#CFCBC2' }}>
+                {v.description && <p>{v.description}</p>}
+                {v.bullets && (
+                  <ul className="space-y-1">
+                    {v.bullets.map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* ============ record ============ */}
-      <section className="mx-auto grid max-w-[92rem] gap-10 border-t px-6 py-24 md:grid-cols-12 md:px-12 md:py-36" style={{ borderColor: LINE }}>
+      <section className="mx-auto grid max-w-[92rem] gap-10 border-t px-6 py-20 md:grid-cols-12 md:px-12 md:py-28" style={{ borderColor: LINE }}>
         <div className="md:col-span-4">
           <Label>Record</Label>
           <Link href="/path" className={`${mono} mt-6 inline-block border-b pb-1 text-[11px] uppercase tracking-[0.08em] transition-colors hover:border-white`} style={{ borderColor: LINE }}>
@@ -391,7 +558,14 @@ export function ConceptI() {
         <ol className="md:col-span-8">
           {AWARDS.map((a) => (
             <li key={a.id} className="grid grid-cols-[1fr_auto] items-baseline gap-6 border-b py-5 first:border-t" style={{ borderColor: LINE }}>
-              <span className={`${serif} text-[clamp(1.05rem,1.4vw,1.3rem)] leading-snug tracking-[-0.02em]`}>{a.title}</span>
+              <span>
+                <span className={`${serif} block text-[clamp(1.05rem,1.4vw,1.3rem)] leading-snug tracking-[-0.02em]`}>{a.title}</span>
+                {a.description && (
+                  <span className="mt-1 block text-[13px] leading-snug" style={{ color: DIM }}>
+                    {a.description}
+                  </span>
+                )}
+              </span>
               <span className={`${mono} text-[11px] uppercase tracking-[0.08em]`} style={{ color: DIM }}>
                 {a.date ?? ''}
               </span>

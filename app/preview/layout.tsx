@@ -45,7 +45,7 @@ export default function PreviewLayout({
   return (
     <div className={`${bricolage.variable} ${caveat.variable} ${anton.variable} ${serif.variable} ${geist.variable}`}>
       {/* The previews carry their own navigation and contact */}
-      <style>{`#top > header, #top > footer { display: none; } main img { filter: none !important; }`}</style>
+      <style>{`#top > header, #top > footer { display: none; } main img, main video { filter: none !important; }`}</style>
       {children}
     </div>
   )
