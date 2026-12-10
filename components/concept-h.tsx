@@ -12,7 +12,6 @@ import {
   SITE_NAV,
   SWIM_MEDAL_TOTAL,
 } from '@/app/data'
-import { Keyboard } from '@/components/concept-e'
 
 /**
  * Preview-only concept H: "aura". Black stage, huge condensed type, a glowing
@@ -101,6 +100,18 @@ const PHOTOS = [
   ['/media/music/orchestra-ensemble.jpg', 'orchestra'],
 ]
 
+/** left %, top px, width %, aspect ratio for the photo wall */
+const WALL: [number, number, number, string][] = [
+  [-2, 0, 40, '4/3'],
+  [29, 60, 42, '16/10'],
+  [62, 0, 40, '4/3'],
+  [6, 350, 38, '4/3'],
+  [36, 400, 42, '4/3'],
+  [70, 340, 28, '4/5'],
+  [0, 740, 44, '16/9'],
+  [44, 760, 52, '3/2'],
+]
+
 function Label({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <p className={`${mono} text-[11px] uppercase tracking-[0.18em] ${className}`} style={{ color: DIM }}>
@@ -128,6 +139,8 @@ export function ConceptH() {
         @keyframes h-breathe { 0%,100% { transform: scale(1); opacity: .85 } 50% { transform: scale(1.12); opacity: 1 } }
         .h-breathe { animation: h-breathe 7s ease-in-out infinite }
         .h-orb { left: var(--mx, 70vw); top: var(--my, 30vh); transition: left 1.2s cubic-bezier(.2,.8,.2,1), top 1.2s cubic-bezier(.2,.8,.2,1) }
+        .h-melt { -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 52%, transparent 100%); mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 52%, transparent 100%) }
+        .h-melt-tall { -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 48%, transparent 98%); mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 48%, transparent 98%) }
         .h-outline { -webkit-text-stroke: 1.5px ${FG}; color: transparent }
         @media (prefers-reduced-motion: reduce) { .h-tick, .h-breathe { animation: none } }
       `}</style>
@@ -176,18 +189,15 @@ export function ConceptH() {
               <span className="block">Alan</span>
               <span className="h-outline block">Shen</span>
             </h1>
-            {/* portrait cut through the name */}
-            <div className="absolute top-1/2 left-1/2 w-[34vw] max-w-[380px] min-w-[170px] -translate-x-1/2 -translate-y-1/2 rotate-[-4deg]">
-              <div className="h-breathe absolute -inset-10 rounded-full blur-[60px]" style={{ background: HOT, opacity: 0.55 }} aria-hidden />
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[6px] shadow-[0_30px_80px_rgba(0,0,0,0.7)]">
-                <Image src="/media/music/violin-portrait.jpg" alt="Alan Shen playing violin on stage" fill priority sizes="34vw" className="object-cover" />
+            {/* the portrait melts into the stage, between the letters */}
+            <div className="pointer-events-none absolute top-1/2 left-1/2 w-[58vw] max-w-[760px] min-w-[260px] -translate-x-1/2 -translate-y-[46%]">
+              <div className="h-breathe absolute inset-[18%] rounded-full blur-[90px]" style={{ background: HOT, opacity: 0.45 }} aria-hidden />
+              <div className="h-melt-tall relative aspect-[4/5]">
+                <Image src="/media/music/violin-portrait.jpg" alt="Alan Shen playing violin on stage" fill priority sizes="58vw" className="object-cover" />
               </div>
-              <span className={`${mono} absolute -right-3 -bottom-3 rotate-[6deg] px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-black`} style={{ background: FG }}>
-                on stage
-              </span>
             </div>
           </div>
-          <div className="mt-10 grid gap-8 md:grid-cols-12">
+          <div className="relative z-10 mt-10 grid gap-8 md:grid-cols-12">
             <p className="text-[clamp(1.2rem,1.9vw,1.7rem)] leading-snug md:col-span-6">{HOME_INTRO}</p>
             <div className="flex items-end md:col-span-4 md:col-start-9 md:justify-end">
               <Label>scroll ↓ four rounds, then the rest</Label>
@@ -304,10 +314,10 @@ export function ConceptH() {
           </section>
 
           {/* ============ music ============ */}
-          <section className="relative overflow-hidden border-y" style={{ borderColor: LINE }}>
+          <section className="relative overflow-hidden">
             <div className="absolute inset-y-0 right-0 hidden w-[52%] md:block">
               <Image src="/media/music/violin-stage.png" alt="Alan Shen performing violin as a soloist" fill sizes="52vw" className="object-cover" style={{ objectPosition: '28% center' }} />
-              <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${BG} 0%, transparent 35%)` }} aria-hidden />
+              <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${BG} 0%, transparent 40%, transparent 80%, ${BG} 100%), linear-gradient(180deg, ${BG} 0%, transparent 22%, transparent 78%, ${BG} 100%)` }} aria-hidden />
             </div>
             <div className="relative grid gap-10 px-6 py-20 md:grid-cols-12 md:px-12 md:py-28">
               <div className="md:col-span-7">
@@ -318,9 +328,6 @@ export function ConceptH() {
                   Soloist <span style={{ color: HOT }}>×3</span>
                 </h2>
                 <p className="mt-6 max-w-[44ch] text-[clamp(1.1rem,1.6vw,1.4rem)] leading-snug">{MUSIC_INTRO}</p>
-                <div className="mt-10 max-w-[520px] text-black">
-                  <Keyboard />
-                </div>
                 <div className={`${mono} mt-8 flex flex-wrap gap-5 text-[12px] uppercase tracking-[0.14em]`}>
                   <Link href="/music" className="border-b pb-1" style={{ borderColor: HOT }}>
                     the releases →
@@ -339,19 +346,33 @@ export function ConceptH() {
               <h2 className={`${anton} text-[clamp(3rem,7vw,6.5rem)] leading-[0.85] uppercase`}>
                 Off <span className="h-outline">screen</span>
               </h2>
-              <Label>drag →</Label>
+              <Label>{PHOTOS.length} frames</Label>
             </div>
-            <div className="mt-10 flex snap-x gap-4 overflow-x-auto px-6 pb-4 md:px-12">
-              {PHOTOS.map(([src, cap], i) => (
-                <figure key={src} className="w-[70vw] shrink-0 snap-start sm:w-[420px]">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-[6px]">
-                    <Image src={src} alt={cap} fill sizes="420px" className="object-cover transition-transform duration-700 hover:scale-105" />
+            {/* desktop: photos dissolve into each other */}
+            <div className="relative mx-auto mt-6 hidden h-[1120px] max-w-[1500px] md:block">
+              {PHOTOS.map(([src, cap], i) => {
+                const [l, t, w, ar] = WALL[i]
+                return (
+                  <figure key={src} className="group absolute transition-[z-index] hover:z-20" style={{ left: `${l}%`, top: t, width: `${w}%` }}>
+                    <div className="h-melt relative transition-transform duration-700 group-hover:scale-[1.06]" style={{ aspectRatio: ar }}>
+                      <Image src={src} alt={cap} fill sizes="45vw" className="object-cover" />
+                    </div>
+                    <figcaption className={`${mono} -mt-6 text-center text-[11px] uppercase tracking-[0.14em]`} style={{ color: DIM }}>
+                      {cap}
+                    </figcaption>
+                  </figure>
+                )
+              })}
+            </div>
+            {/* phones: stacked, still melting */}
+            <div className="mt-6 md:hidden">
+              {PHOTOS.map(([src, cap]) => (
+                <figure key={src} className="-mb-10">
+                  <div className="h-melt relative aspect-[4/3]">
+                    <Image src={src} alt={cap} fill sizes="100vw" className="object-cover" />
                   </div>
-                  <figcaption className={`${mono} mt-3 flex justify-between text-[11px] uppercase tracking-[0.14em]`} style={{ color: DIM }}>
-                    <span>{cap}</span>
-                    <span>
-                      {String(i + 1).padStart(2, '0')}/{String(PHOTOS.length).padStart(2, '0')}
-                    </span>
+                  <figcaption className={`${mono} -mt-8 text-center text-[11px] uppercase tracking-[0.14em]`} style={{ color: DIM }}>
+                    {cap}
                   </figcaption>
                 </figure>
               ))}
