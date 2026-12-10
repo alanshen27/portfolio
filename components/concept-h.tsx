@@ -305,8 +305,10 @@ export function ConceptH() {
 
           {/* ============ music ============ */}
           <section className="relative overflow-hidden border-y" style={{ borderColor: LINE }}>
-            <Image src="/media/site/banner.jpg" alt="Alan Shen performing violin on a lit stage" fill sizes="100vw" className="object-cover opacity-50" style={{ objectPosition: '60% 45%' }} />
-            <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${BG} 5%, transparent 60%)` }} aria-hidden />
+            <div className="absolute inset-y-0 right-0 hidden w-[52%] md:block">
+              <Image src="/media/music/violin-stage.png" alt="Alan Shen performing violin as a soloist" fill sizes="52vw" className="object-cover" style={{ objectPosition: '28% center' }} />
+              <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${BG} 0%, transparent 35%)` }} aria-hidden />
+            </div>
             <div className="relative grid gap-10 px-6 py-20 md:grid-cols-12 md:px-12 md:py-28">
               <div className="md:col-span-7">
                 <Label>
