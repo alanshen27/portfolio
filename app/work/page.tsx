@@ -87,6 +87,10 @@ const SHOTS: Record<string, Shot[]> = {
     ),
     shot('/media/projects/beehave/answer.jpg', 'Ask Beehave: a worked answer'),
     shot('/media/projects/beehave/personas.jpg', 'personas for the bee'),
+    shot('/media/projects/beehave/kit-set-a-goal.jpg', 'setting a goal from the menu bar'),
+    shot('/media/projects/beehave/kit-it-notices.jpg', 'the bee notices, and says so out loud'),
+    shot('/media/projects/beehave/kit-bee-squad.jpg', 'the squad tapes off the window'),
+    shot('/media/projects/beehave/kit-pick-your-bee.jpg', 'six characters, each with its own voice'),
   ],
   'project-duet': [
     shot('/media/projects/duet/waits.jpg', 'waiting for the phrase to finish'),

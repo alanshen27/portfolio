@@ -156,6 +156,8 @@ const WORK = [
     id: 'project-beehave',
     tint: '#E9B930',
     img: '/media/projects/beehave/home.jpg',
+    video: '/media/projects/beehave/demo.mp4',
+    poster: '/media/projects/beehave/demo-poster.jpg',
     line: 'A macOS focus companion. A cartoon bee notices when you drift and tells you off out loud.',
     facts: ['macOS menu bar app', 'camera frames never stored', 'beehave.study'],
     note: '',
@@ -346,8 +348,12 @@ export function ConceptI() {
               </div>
               <Link href={`/work#${p.id}`} className={`group relative block md:col-span-7 ${i % 2 ? 'md:order-1' : ''}`}>
                 <div aria-hidden className="absolute inset-[8%] rounded-full opacity-35 blur-[90px] transition-opacity duration-700 group-hover:opacity-60" style={{ background: w.tint }} />
-                <div className="relative aspect-[16/10] overflow-hidden rounded-[14px] border transition-transform duration-700 group-hover:-translate-y-2" style={{ borderColor: '#ffffff26' }}>
-                  <Image src={w.img} alt={`${p.name} screenshot`} fill sizes="58vw" className="object-cover object-left-top" />
+                <div className={`relative ${'video' in w ? 'aspect-video' : 'aspect-[16/10]'} overflow-hidden rounded-[14px] border transition-transform duration-700 group-hover:-translate-y-2`} style={{ borderColor: '#ffffff26' }}>
+                  {'video' in w ? (
+                    <Loop src={w.video!} poster={w.poster!} alt={`${p.name} demo`} />
+                  ) : (
+                    <Image src={w.img} alt={`${p.name} screenshot`} fill sizes="58vw" className="object-cover object-left-top" />
+                  )}
                 </div>
               </Link>
             </article>
