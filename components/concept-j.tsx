@@ -15,6 +15,10 @@ import { Field, RAMP_HEX, bayer, cellSize } from './concept-j-field'
  * come out of that gas: near the top and bottom of the screen they are drawn
  * in its pixels and colours, and toward the middle the real picture comes
  * through, one pixel at a time.
+ *
+ * A trail of stardust runs down the whole page, from the first cloud into the
+ * last black hole. The lists of the page are set along it: each entry is a
+ * stop on the trail, with a star where it is.
  */
 
 const BG = '#0A0807'
@@ -280,7 +284,7 @@ const INTRO_TO = ['#projects', '#research', '#music']
 const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: string; note?: string; facts: string[] }[] = [
   {
     id: 'project2',
-    img: '/media/projects/scribe/home-current.jpg',
+    img: '/media/projects/scribe/simulator.jpg',
     ramp: 1,
     lead: BIO[2],
     note: NOTES.scribe[3],
@@ -288,7 +292,8 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: strin
   },
   {
     id: 'project1',
-    img: '/media/projects/studious/ai-studio-dark.jpg',
+    img: '/media/projects/studious/magnet.jpg',
+    loop: '/media/projects/studious/magnet.mp4',
     ramp: 0,
     lead: BIO[3],
     note: NOTES.studious[4],
@@ -296,8 +301,7 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: strin
   },
   {
     id: 'project-beehave',
-    img: '/media/projects/beehave/demo-poster.jpg',
-    loop: '/media/projects/beehave/demo.mp4',
+    img: '/media/projects/beehave/ask.jpg',
     ramp: 1,
     note: byId('project-beehave').points?.[1],
     facts: ['macOS menu bar app', 'camera frames never stored', 'beehave.study'],
@@ -348,15 +352,30 @@ function Words({ text }: { text: string }) {
   )
 }
 
+// where the trail runs on a narrow screen: down the margin at the left of the text
+const GUT = '-left-4 md:-left-5'
+// and where it runs beside a column of text on a wide one
+const RAIL = `${GUT} xl:-left-9`
+
+/**
+ * A place the trail of stardust passes through, which is all that says where
+ * the trail runs (see concept-j-field). With `stop`, a star marks the place.
+ */
+function Mark({ stop, className = '' }: { stop?: boolean; className?: string }) {
+  return <span aria-hidden data-trail={stop ? 'stop' : ''} className={`pointer-events-none absolute block h-px w-px ${className}`} />
+}
+
 /**
  * The opening of a chapter: one sentence of the bio. It is held on the screen
  * for a moment while its cloud opens behind it and its words light up, and
  * then the chapter follows.
  */
-function Opener({ sentence, after, cloud, side = 'left', note, children }: { sentence?: string; after: string; cloud?: string; side?: 'left' | 'right'; note?: string; children?: ReactNode }) {
+function Opener({ sentence, after, cloud, side = 'left', note, trail, children }: { sentence?: string; after: string; cloud?: string; side?: 'left' | 'right'; note?: string; /** where across it the trail runs */ trail: string; children?: ReactNode }) {
   const [lead, rest] = cut(sentence, after)
   return (
     <div data-open className="relative h-[165svh]">
+      <Mark className={`top-[16%] ${trail}`} />
+      <Mark className={`top-[84%] ${trail}`} />
       <div data-cloud={cloud} className="sticky top-0 flex h-[100svh] items-end pb-[10svh] lg:items-center lg:pb-0">
         <div className="grid w-full gap-x-12 gap-y-8 lg:grid-cols-12 lg:items-center">
           <div data-dim="soft" className={`lg:col-span-6 ${side === 'right' ? 'lg:col-start-7' : ''}`}>
@@ -671,6 +690,9 @@ export function ConceptJ() {
 
       {/* ============ cover: the line that the rest of the page tells in full ============ */}
       <header id="top-j" className="relative z-10 flex h-[100svh] flex-col justify-end p-6 md:p-10">
+        {/* the trail starts in the heart of the first cloud; on a narrow screen it then makes for the margin */}
+        <Mark className="top-[38%] left-1/2 landscape:top-[46%] landscape:left-[62%]" />
+        <Mark className="top-[64%] left-2 md:left-5 lg:hidden" />
         <h1 data-dim="soft" className={`${disp} self-start text-[clamp(3rem,9vw,8.4rem)] leading-[0.9] tracking-[-0.02em]`}>
           Alan Shen
         </h1>
@@ -694,7 +716,7 @@ export function ConceptJ() {
       <main className="relative z-10 mx-auto max-w-[72rem] px-6 md:px-10">
         {/* ============ who: the first cloud grows while the first sentence is read, and a photograph comes out of it ============ */}
         <section id="bio" data-sec>
-          <Opener sentence={BIO[0]} after="Switzerland," cloud="cover" note={LINES.code}>
+          <Opener sentence={BIO[0]} after="Switzerland," cloud="cover" note={LINES.code} trail={`${GUT} lg:left-[58.7%]`}>
             <Pane
               src="/media/portrait/award-ceremony.png"
               alt="Alan Shen in school uniform at a ceremony"
@@ -709,29 +731,32 @@ export function ConceptJ() {
 
         {/* ============ projects: one picture frame that stays put while each project's words pass beside it, then the robots ============ */}
         <section id="projects" data-sec>
-          <Opener sentence={BIO[1]} after="education," cloud="projects" side="right" />
+          <Opener sentence={BIO[1]} after="education," cloud="projects" side="right" trail={`${GUT} lg:left-[calc(50%-20vw)]`} />
           <div className="pb-24 md:pb-32">
             <div className="lg:mx-[calc(50%-50vw+2.5rem)] lg:grid lg:grid-cols-12 lg:gap-x-12">
               <div className="hidden lg:col-span-7 lg:block">
                 <div className="sticky top-0 flex h-screen items-center">
                   <div data-stage className="j-tilt relative max-h-[66vh] w-full" style={{ aspectRatio: '16 / 10' }}>
                     {WORK.map((w, i) => (
-                      <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} at={w.loop ? [0.5, 0.5] : [0, 0]} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
+                      <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} at={[0.5, 0]} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
                     ))}
                   </div>
                 </div>
               </div>
-              <div className="space-y-20 lg:col-span-5 lg:space-y-0 lg:pt-[30vh] lg:pb-[30vh]">
+              {/* the trail comes down between the picture and the words, with a star at each project */}
+              <div className="relative space-y-20 lg:col-span-5 lg:space-y-0 lg:pt-[30vh] lg:pb-[30vh]">
+                <Mark className="hidden lg:top-[6vh] lg:-left-6 lg:block" />
                 {WORK.map((w) => {
                   const p = byId(w.id)
                   return (
                     <article key={w.id} data-step className="lg:flex lg:min-h-[60vh] lg:max-w-[34rem] lg:flex-col lg:justify-center">
-                      <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio={w.loop ? '16 / 9' : '16 / 10'} at={w.loop ? [0.5, 0.5] : [0, 0]} alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} className="mb-7 lg:hidden" />
+                      <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio="16 / 10" at={[0.5, 0]} alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} className="mb-7 lg:hidden" />
                       <div data-dim="">
                         <p data-rv className={label} style={{ color: DIM }}>
                           {p.timeframe}
                         </p>
-                        <h3 data-rv className={`${disp} mt-2 text-[clamp(1.8rem,2.8vw,2.5rem)] leading-none`}>
+                        <h3 data-rv className={`${disp} relative mt-2 text-[clamp(1.8rem,2.8vw,2.5rem)] leading-none`}>
+                          <Mark stop className={`top-1/2 ${GUT} lg:-left-6`} />
                           {p.name}
                         </h3>
                         <p data-rv className="mt-5 text-[16px] leading-snug">
@@ -771,20 +796,22 @@ export function ConceptJ() {
                 })}
               </div>
             </div>
-            <p data-rv className={`${label} mt-24 mb-4 lg:mt-10`} style={{ color: DIM }}>
+            {/* the smaller projects, on alternate sides of the trail */}
+            <p data-rv className={`${label} mt-24 mb-6 lg:mt-10 lg:mb-0 lg:pr-[calc(50%+2rem)] lg:text-right`} style={{ color: DIM }}>
               Also built
             </p>
-            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-12">
-              {REST.map((p) => (
-                <li key={p.id} data-rv>
-                  <Link href={`/work#${p.id}`} className="group grid h-full grid-cols-[8.5rem_1fr] gap-x-5 border-b py-3" style={{ borderColor: LINE }}>
-                    <span>
-                      <span className="block transition-colors group-hover:text-[color:var(--j-hot)]">{p.name}</span>
+            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-16">
+              {REST.map((p, i) => (
+                <li key={p.id} data-rv className={`relative ${i % 2 ? 'lg:col-start-1 lg:text-right' : 'lg:col-start-2'}`} style={{ gridRow: `${i + 1} / span 2` }}>
+                  <Mark stop className={`top-[1.5rem] ${GUT} ${i % 2 ? 'lg:left-auto lg:-right-8' : 'lg:-left-8'}`} />
+                  <Link href={`/work#${p.id}`} className={`group block py-3 lg:max-w-[25rem] ${i % 2 ? 'lg:ml-auto' : ''}`}>
+                    <span className="block text-[16px] transition-colors group-hover:text-[color:var(--j-hot)]">{p.name}</span>
+                    {p.timeframe && (
                       <span className="block text-[12px]" style={{ color: DIM }}>
-                        {p.timeframe ?? ''}
+                        {p.timeframe}
                       </span>
-                    </span>
-                    <span className="text-[13px]" style={{ color: DIM }}>
+                    )}
+                    <span className="mt-1 block text-[13px]" style={{ color: DIM }}>
                       {p.outcome ?? p.description}
                     </span>
                   </Link>
@@ -793,7 +820,9 @@ export function ConceptJ() {
             </ul>
 
             {/* the robots: the same habit away from software */}
-            <div className="mt-28 grid gap-x-12 gap-y-6 md:mt-40 lg:grid-cols-12">
+            <div className="relative mt-28 grid gap-x-12 gap-y-6 md:mt-40 lg:grid-cols-12">
+              <Mark className={`-top-10 ${GUT} lg:left-[58.7%]`} />
+              <Mark className={`top-1/2 ${GUT} lg:left-[58.7%]`} />
               <p data-rv className={`${lede} lg:col-span-7`}>
                 {LINES.systems}
               </p>
@@ -809,24 +838,26 @@ export function ConceptJ() {
 
         {/* ============ research: a black hole in the cloud, and the account beside it ============ */}
         <section id="research" data-sec className="relative">
-          {/* the place of this chapter's cloud stays on the screen for the whole chapter */}
-          <div aria-hidden className="pointer-events-none absolute inset-0">
+          {/* On a wide screen the cloud and its black hole stay beside the account for the whole chapter. On a
+              narrow or upright one there is no room beside it, so they leave with the opening sentence instead. */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[165svh] lg:landscape:h-full">
             <div data-cloud="research" className="sticky top-0 h-[100svh]" />
           </div>
-          <Opener sentence={BIO[4]} after="research" />
-          <div className="pb-24 md:pb-32 lg:max-w-[60%]">
+          <Opener sentence={BIO[4]} after="research" trail={RAIL} />
+          <div className="relative pb-24 md:pb-32 lg:max-w-[46%]">
+            <Mark className={`bottom-10 ${RAIL}`} />
             <p data-rv data-dim="" className="text-[clamp(1.05rem,1.35vw,1.25rem)] leading-[1.6]">
               {NOTES.research[0]}
             </p>
-            <ol data-dim="" className="mt-12">
+            {/* each paper is a stop on the trail, which runs down the left of the account */}
+            <ol data-dim="" className="mt-14 space-y-9">
               {PUBLICATIONS.map((pub) => (
-                <li key={pub.id} data-rv className="border-b py-5 first:border-t" style={{ borderColor: LINE }}>
-                  <p className="flex items-baseline justify-between gap-6">
-                    <span className="text-[16px] leading-snug">{pub.title}</span>
-                    <span className={`${label} shrink-0`} style={{ color: DIM }}>
-                      {pub.status}
-                    </span>
+                <li key={pub.id} data-rv className="relative">
+                  <Mark stop className={`top-[1.85rem] ${RAIL}`} />
+                  <p className={label} style={{ color: HOT }}>
+                    {pub.status}
                   </p>
+                  <p className="mt-1.5 text-[clamp(1.05rem,1.5vw,1.3rem)] leading-snug">{pub.title}</p>
                   <p className="mt-2 text-[12px] leading-relaxed" style={{ color: DIM }}>
                     {[pub.authors, pub.venue, pub.date].filter(Boolean).join(' · ')}
                   </p>
@@ -838,25 +869,25 @@ export function ConceptJ() {
 
         {/* ============ away from the screen: music, then swimming, then volunteering ============ */}
         <section id="music" data-sec>
-          <Opener sentence={BIO[5]} after="screen," cloud="away" side="right" />
+          <Opener sentence={BIO[5]} after="screen," cloud="away" side="right" trail={`${GUT} lg:left-[calc(50%-20vw)]`} />
           <div className="pb-24 md:pb-32">
             <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
               <Pane src="/media/music/violin-stage.png" alt="Alan Shen performing violin on stage" ramp={2} at={[0.44, 0.5]} sizes="(max-width: 1024px) 100vw, 30rem" className="aspect-[3/2] lg:col-span-5 lg:aspect-[4/5]" />
-              <div data-dim="" className="flex flex-col lg:col-span-7">
+              {/* the trail comes down between the photograph and the words, with a star at each release */}
+              <div data-dim="" className="relative flex flex-col lg:col-span-7">
+                <Mark className="hidden lg:top-0 lg:-left-6 lg:block" />
                 <p data-rv className={lede}>
                   {MUSIC_INTRO}
                 </p>
-                <ul className="mt-10 lg:mt-auto">
-                  {MUSIC_RELEASES.map((r, i) => (
-                    <li key={r.id} data-rv className="grid grid-cols-[1.4rem_4rem_1fr] items-center gap-4 border-b py-4 first:border-t" style={{ borderColor: LINE }}>
-                      <span className={`${disp} text-[17px] leading-none`} style={{ color: DIM }}>
-                        {i + 1}
-                      </span>
+                <ul className="mt-10 space-y-7 lg:mt-auto">
+                  {MUSIC_RELEASES.map((r) => (
+                    <li key={r.id} data-rv className="relative grid grid-cols-[4.5rem_1fr] items-center gap-5">
+                      <Mark stop className={`top-1/2 ${GUT} lg:-left-6`} />
                       <div className="relative aspect-square overflow-hidden rounded-[4px]">
-                        <Image src={r.cover} alt={`${r.title} cover`} fill sizes="64px" className="object-cover" />
+                        <Image src={r.cover} alt={`${r.title} cover`} fill sizes="72px" className="object-cover" />
                       </div>
                       <div className="min-w-0">
-                        <p>{r.title}</p>
+                        <p className="text-[16px]">{r.title}</p>
                         <p className="text-[12px]" style={{ color: DIM }}>
                           {r.type} · {r.artist}
                           {r.links.map((l) => (
@@ -880,6 +911,7 @@ export function ConceptJ() {
                 <figure key={w.id} className={i % 2 ? 'sm:mt-20' : ''}>
                   <Pane src={w.video!.poster!} video={w.video!.src} alt={w.title} ramp={i % 2 ? 0 : 2} ratio="16 / 9" />
                   <figcaption data-rv className="relative z-10 mt-6">
+                    <Mark stop className={`top-[0.7rem] -left-4 ${i % 2 ? 'sm:-left-5' : 'sm:left-auto sm:-right-5'}`} />
                     <span className="flex items-baseline justify-between gap-4">
                       <span>{w.title}</span>
                       <Link href="/music-technology" className={`j-link ${label}`}>
@@ -894,11 +926,14 @@ export function ConceptJ() {
               ))}
             </div>
 
-            <div id="off-screen" className="mt-28 scroll-mt-24 md:mt-40">
-              <div data-rv className="mb-8 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3">
+            <div id="off-screen" className="relative mt-28 scroll-mt-24 md:mt-40">
+              {/* on a narrower screen the trail passes the pictures in the margin */}
+              <Mark className={`-top-8 ${GUT} lg:hidden`} />
+              <Mark className={`-bottom-8 ${GUT} lg:hidden`} />
+              <div data-rv className="mb-8">
                 <h3 className={`${disp} text-[clamp(1.6rem,2.6vw,2.3rem)] leading-none`}>Swimming</h3>
                 {SWIM_ROW && (
-                  <p className="text-[13px]" style={{ color: DIM }}>
+                  <p className="mt-3 max-w-[27rem] text-[13px]" style={{ color: DIM }}>
                     {SWIM_ROW.subtitle} · {SWIM_ROW.right}
                   </p>
                 )}
@@ -906,20 +941,25 @@ export function ConceptJ() {
               <Trio tiles={SWIM} flip />
             </div>
 
-            <div className="mt-28 md:mt-40">
-              <h3 data-rv className={`${disp} mb-8 text-[clamp(1.6rem,2.6vw,2.3rem)] leading-none`}>
+            <div className="relative mt-28 md:mt-40">
+              {/* the trail is between the two columns from before the heading to the end of the list, and only then swings away */}
+              <Mark className="-top-8 -left-4 md:left-[15rem] lg:hidden" />
+              <Mark className="bottom-0 -left-4 md:left-[15rem] lg:left-[20rem]" />
+              <h3 data-rv className={`${disp} mb-10 text-[clamp(1.6rem,2.6vw,2.3rem)] leading-none md:w-[13rem] md:text-right lg:w-[18rem]`}>
                 Volunteering
               </h3>
-              <ol>
+              {/* who it was for on one side of the trail, what was done on the other */}
+              <ol className="space-y-12">
                 {VOLUNTEERING.map((v) => (
-                  <li key={v.id} data-rv className="grid gap-x-8 gap-y-2 border-b py-5 first:border-t md:grid-cols-[15rem_1fr]" style={{ borderColor: LINE }}>
-                    <div>
-                      <p>{v.organization}</p>
+                  <li key={v.id} data-rv className="relative grid gap-x-16 gap-y-2 md:grid-cols-[13rem_1fr] lg:grid-cols-[18rem_1fr]">
+                    <Mark stop className="top-[0.75rem] -left-4 md:left-[15rem] lg:left-[20rem]" />
+                    <div className="md:text-right">
+                      <p className="text-[16px] leading-snug">{v.organization}</p>
                       <p className="mt-1 text-[12px]" style={{ color: DIM }}>
                         {v.role} · {v.start} – {v.end}
                       </p>
                     </div>
-                    <div className="text-[13px]" style={{ color: DIM }}>
+                    <div className="max-w-[40rem] text-[13px]" style={{ color: DIM }}>
                       {v.description && <p>{v.description}</p>}
                       {v.bullets && (
                         <ul className="space-y-1">
@@ -936,48 +976,47 @@ export function ConceptJ() {
           </div>
         </section>
 
-        {/* ============ record: the heading stays at the side while the list runs past ============ */}
-        <section id="record" data-sec className="scroll-mt-10 py-20 md:py-28">
-          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <div className="lg:sticky lg:top-28">
-                <h2 data-rv className={`${disp} text-[clamp(2.2rem,5vw,4.4rem)] leading-none`}>
-                  Record
-                </h2>
-                <Link href="/path" data-rv className={`j-link mt-8 inline-block pb-1 ${label}`}>
-                  Everything, in order
-                </Link>
-              </div>
-            </div>
-            <ol className="lg:col-span-8">
-              {AWARDS.map((a) => (
-                <li key={a.id} data-rv className="grid grid-cols-[1fr_auto] items-center gap-6 border-b py-5 first:border-t" style={{ borderColor: LINE }}>
-                  <div>
-                    {a.date && (
-                      <p className={label} style={{ color: HOT }}>
-                        {a.date}
-                      </p>
-                    )}
-                    <p className="mt-1 text-[16px] leading-snug">{a.title}</p>
-                    {a.description && (
-                      <p className="mt-1 text-[13px] leading-snug" style={{ color: DIM }}>
-                        {a.description}
-                      </p>
-                    )}
-                  </div>
+        {/* ============ record: the awards on alternate sides of the trail, on its way down to the last cloud ============ */}
+        <section id="record" data-sec className="relative scroll-mt-10 py-20 md:py-28">
+          {/* the trail is in its place before the heading, which takes the first place at the left of it */}
+          <Mark className={`top-[3.5rem] ${GUT} lg:left-1/2`} />
+          <Mark className={`bottom-8 ${GUT} lg:left-1/2`} />
+          <div data-rv className="mb-10 flex flex-wrap items-baseline gap-x-10 gap-y-5 lg:mb-0 lg:flex-col lg:items-end lg:pr-[calc(50%+2.5rem)]">
+            <h2 className={`${disp} text-[clamp(2.2rem,5vw,4.4rem)] leading-none`}>Record</h2>
+            <Link href="/path" className={`j-link pb-1 ${label}`}>
+              Everything, in order
+            </Link>
+          </div>
+          <ol className="lg:grid lg:grid-cols-2 lg:gap-x-20">
+            {AWARDS.map((a, i) => (
+              <li key={a.id} data-rv className={`relative py-5 ${i % 2 ? 'lg:col-start-1 lg:text-right' : 'lg:col-start-2'}`} style={{ gridRow: `${i + 1} / span 2` }}>
+                <Mark stop className={`${a.date ? 'top-[2.45rem]' : 'top-[1.95rem]'} ${GUT} ${i % 2 ? 'lg:left-auto lg:-right-10' : 'lg:-left-10'}`} />
+                <div className={`lg:max-w-[27rem] ${i % 2 ? 'lg:ml-auto' : ''}`}>
+                  {a.date && (
+                    <p className={label} style={{ color: HOT }}>
+                      {a.date}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[16px] leading-snug">{a.title}</p>
+                  {a.description && (
+                    <p className="mt-1 text-[13px] leading-snug" style={{ color: DIM }}>
+                      {a.description}
+                    </p>
+                  )}
                   {a.photo && (
-                    <div className="relative h-[4.5rem] w-24 overflow-hidden rounded-[4px]">
-                      <Image src={a.photo} alt="" fill sizes="96px" className="object-cover" />
+                    <div className={`relative mt-4 aspect-[3/2] w-44 overflow-hidden rounded-[6px] ${i % 2 ? 'lg:ml-auto' : ''}`}>
+                      <Image src={a.photo} alt="" fill sizes="176px" className="object-cover" />
                     </div>
                   )}
-                </li>
-              ))}
-            </ol>
-          </div>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        {/* ============ contact: the page ends the way it began, with the last cloud wide open ============ */}
-        <section id="contact" data-sec data-cloud="end" className="flex min-h-[100svh] items-end pt-40 pb-24 md:pb-28">
+        {/* ============ contact: the page ends the way it began, with the last cloud wide open, and the trail goes into its black hole ============ */}
+        <section id="contact" data-sec data-cloud="end" className="relative flex min-h-[100svh] items-end pt-40 pb-24 md:pb-28">
+          <Mark className="bottom-[60svh] left-1/2 landscape:bottom-[54svh] landscape:left-[calc(50%+12vw)]" />
           <a href={`mailto:${EMAIL}`} data-rv data-dim="soft" className="group block">
             <span className={`${disp} block text-[clamp(2.4rem,7vw,6rem)] leading-none transition-colors group-hover:text-[color:var(--j-hot)]`}>Say hello.</span>
             <span className="j-link mt-8 inline-block pb-1 text-[14px]">{EMAIL}</span>
