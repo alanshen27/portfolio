@@ -388,7 +388,8 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: strin
   },
   {
     id: 'project-duet',
-    img: '/media/projects/duet/waits-tall.jpg',
+    img: '/media/projects/duet/practice.jpg',
+    loop: '/media/projects/duet/practice.mp4',
     ramp: 2,
     note: byId('project-duet').points?.[1],
     facts: ['iOS app and coach server', 'one note for the teacher', 'goduet.app'],
