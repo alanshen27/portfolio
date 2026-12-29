@@ -269,6 +269,75 @@ function Pane({ src, alt, ramp = 1, ratio, loop, video, at = [0.5, 0.5], sizes =
   )
 }
 
+/**
+ * The projector under a hologram: a disc floating at the foot of the picture,
+ * and the light it throws up to it, drawn in the pixels and colours of the gas.
+ */
+function Projector() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const cv = ref.current!
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const ramp = RAMPS[3]
+    let timer = 0
+    let img: ImageData | null = null
+    const draw = () => {
+      if (!cv.offsetWidth) return
+      const w = Math.max(8, Math.round(cv.offsetWidth / cellSize()))
+      const h = Math.max(8, Math.round(cv.offsetHeight / cellSize()))
+      if (!img || cv.width !== w || cv.height !== h) {
+        cv.width = w
+        cv.height = h
+        img = ctx.createImageData(w, h)
+      }
+      const buf = new Uint32Array(img.data.buffer)
+      const t = still ? 0 : performance.now() / 1000
+      // the disc: its middle, and its half width and half height
+      const cy = h * 0.8
+      const rx = w * 0.2
+      const ry = h * 0.13
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const dx = x + 0.5 - w / 2
+          let a = 0
+          if (y < cy) {
+            // the light widens from the disc to the full width of the picture, in rays that drift
+            const lift = y / cy
+            const n = dx / (w * (0.48 - 0.35 * lift))
+            const rays = 0.62 + 0.22 * Math.sin(n * 17 + t * 0.7) + 0.16 * Math.sin(n * 41 - t * 1.1)
+            a = Math.abs(n) < 1 ? (1 - smooth(0.72, 1, Math.abs(n))) * rays * (0.24 + 0.42 * lift * lift) : 0
+          }
+          const e = Math.hypot(dx / rx, (y + 0.5 - cy) / ry)
+          if (e < 1) a = Math.max(a * 0.5, e > 0.86 ? 0.8 : e > 0.6 ? 0.16 : e > 0.46 ? 0.55 : 0.5 + 0.5 * (1 - e / 0.46) + 0.06 * Math.sin(t * 3))
+          // the hull below the near edge of the disc
+          else if (y > cy && Math.hypot(dx / rx, (y + 0.5 - cy - h * 0.045) / ry) < 1) a = 0.34
+          else if (y > cy) a = 0.2 * Math.max(0, 1 - (e - 1) / 0.7)
+          const lv = clamp(a, 0, 0.99) * 4
+          let l = lv | 0
+          if (lv - l > B4[(x & 3) + ((y & 3) << 2)]) l++
+          buf[y * w + x] = l ? ramp[l] : 0
+        }
+      ctx.putImageData(img, 0, 0)
+    }
+    const io = new IntersectionObserver(([e]) => {
+      window.clearInterval(timer)
+      if (!e.isIntersecting) return
+      draw()
+      if (!still) timer = window.setInterval(draw, 90)
+    })
+    io.observe(cv)
+    window.addEventListener('resize', draw)
+    return () => {
+      io.disconnect()
+      window.clearInterval(timer)
+      window.removeEventListener('resize', draw)
+    }
+  }, [])
+  return <canvas ref={ref} aria-hidden className="pointer-events-none relative -z-10 -mt-1 block aspect-[16/3.6] w-full" style={{ imageRendering: 'pixelated' }} />
+}
+
 /* ---------------- content ---------------- */
 
 const byId = (id: string) => PROJECTS.find((p) => p.id === id)!
@@ -688,8 +757,12 @@ export function ConceptJ() {
         .j-ghost { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none }
         .j-real { position: absolute; inset: 0; pointer-events: none }
         .j-pane[data-live] .j-real { pointer-events: auto }
-        .j-tray { background: linear-gradient(150deg, #1b2440, #11131f 60%, #17142b) }
-        .j-tray .j-pane .j-tilt { transform: none; border-radius: 5px }
+        /* a project's picture as a hologram: blue light, fine lines across it, and a brighter band that passes down */
+        .j-holo { border-radius: 3px; box-shadow: 0 0 0 1px #8db4ff80, 0 0 34px #3f74ff59, 0 0 110px #3f74ff2e }
+        .j-holo .j-pane .j-tilt { transform: none; border-radius: 3px }
+        .j-scan { position: absolute; inset: 0; pointer-events: none; overflow: hidden; background: repeating-linear-gradient(#0a1a4a38 0 1px, transparent 1px 4px), linear-gradient(#6d9dff30, #6d9dff1a 45%, #4a7dff4d) }
+        .j-scan::after { content: ''; position: absolute; inset: 0 0 auto; height: 22%; background: linear-gradient(transparent, #8db4ff2e 60%, transparent); animation: j-sweep 7s linear infinite }
+        @keyframes j-sweep { from { transform: translateY(-100%) } to { transform: translateY(560%) } }
         /* the pictures of the projects stage share its one frame */
         .j-layer .j-tilt { transform: none; will-change: auto; overflow: visible; isolation: auto; border-radius: 0; background: none }
         .j-layer .j-tilt::after { content: none }
@@ -704,6 +777,7 @@ export function ConceptJ() {
           .j-js .j-say [data-w] { opacity: 1; transition: none }
           .j-tilt { transform: none }
           .j-ghost { display: none }
+          .j-scan::after { content: none }
         }
       `}</style>
       <Field />
@@ -772,13 +846,15 @@ export function ConceptJ() {
             <div className="lg:mx-[calc(50%-50vw+2.5rem)] lg:grid lg:grid-cols-12 lg:gap-x-12">
               <div className="hidden lg:col-span-7 lg:block">
                 <div className="sticky top-0 flex h-screen items-center">
-                  {/* a tray with each picture whole inside it: it is always the shape of the pictures, so none is cropped */}
-                  <div data-stage className="j-tilt j-tray relative mx-auto w-[min(100%,102vh)] p-5">
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px]">
+                  {/* a hologram: each picture whole, thrown up by the projector below. It is always the shape of the pictures, so none is cropped */}
+                  <div className="relative z-0 mx-auto w-[min(100%,96vh)] pt-6">
+                    <div data-stage className="j-tilt j-holo aspect-[16/10] w-full">
                       {WORK.map((w, i) => (
                         <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
                       ))}
+                      <span aria-hidden className="j-scan" />
                     </div>
+                    <Projector />
                   </div>
                 </div>
               </div>
@@ -789,8 +865,12 @@ export function ConceptJ() {
                   const p = byId(w.id)
                   return (
                     <article key={w.id} data-step className="lg:flex lg:min-h-[60vh] lg:max-w-[34rem] lg:flex-col lg:justify-center">
-                      <div className="j-tray mb-7 rounded-[8px] border border-[#ffffff1f] p-2.5 md:p-4 lg:hidden">
+                      <div className="relative z-0 mb-5 lg:hidden">
+                        <div className="j-holo relative overflow-hidden">
                         <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio="16 / 10" alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} />
+                        <span aria-hidden className="j-scan" />
+                        </div>
+                        <Projector />
                       </div>
                       <div data-dim="">
                         <p data-rv className={label} style={{ color: DIM }}>
