@@ -28,6 +28,9 @@ const DIM = '#A2968A'
 // the accent is one of the colours of the gas
 const ACCENT = '#6FE0D2'
 const HOT = 'var(--j-hot)'
+// each chapter's accent is the colour of its cloud, light enough to read as text
+const TINT: Record<string, string> = { bio: ACCENT, projects: '#8DB4FF', research: '#BD9FFF', music: '#FF93C6', record: ACCENT, contact: ACCENT }
+const tint = (id: string) => ({ '--j-hot': TINT[id] }) as CSSProperties
 const LINE = '#ffffff17'
 const disp = 'font-[family-name:var(--font-doto)] font-black'
 const label = 'text-[11px] uppercase tracking-[0.16em]'
@@ -347,17 +350,40 @@ const SECTIONS: [string, string][] = [
   ['contact', 'contact'],
 ]
 
-/** The words of a sentence, each on its own so they can light up one after another. */
-function Words({ text }: { text: string }) {
+/** The words of a sentence, each on its own so they can light up one after another. Those in one of the `keys` phrases take the chapter's colour. */
+function Words({ text, keys = [] }: { text: string; keys?: string[] }) {
+  const spans = keys.map((k) => [text.indexOf(k), k.length]).filter(([at]) => at >= 0)
+  const words = text.split(' ')
   return (
     <>
-      {text.split(' ').map((w, i) => (
-        <span key={i} data-w>
-          {w}{' '}
-        </span>
-      ))}
+      {words.map((w, i) => {
+        const at = words.slice(0, i).join(' ').length + (i ? 1 : 0)
+        return (
+          <span key={i} data-w style={spans.some(([from, n]) => at >= from && at < from + n) ? { color: HOT } : undefined}>
+            {w}{' '}
+          </span>
+        )
+      })}
     </>
   )
+}
+
+/** A paragraph with the `keys` phrases in the chapter's colour. */
+function Tinted({ text, keys }: { text: string; keys: string[] }) {
+  let parts: ReactNode[] = [text]
+  for (const k of keys)
+    parts = parts.flatMap((part) => {
+      const i = typeof part === 'string' ? part.indexOf(k) : -1
+      if (typeof part !== 'string' || i < 0) return [part]
+      return [
+        part.slice(0, i),
+        <span key={k} style={{ color: HOT }}>
+          {k}
+        </span>,
+        part.slice(i + k.length),
+      ]
+    })
+  return <>{parts}</>
 }
 
 // where the trail runs on a narrow screen: down the margin at the left of the text
@@ -378,7 +404,7 @@ function Mark({ stop, className = '' }: { stop?: boolean; className?: string }) 
  * for a moment while its cloud opens behind it and its words light up, and
  * then the chapter follows.
  */
-function Opener({ sentence, after, cloud, side = 'left', note, trail, children }: { sentence?: string; after: string; cloud?: string; side?: 'left' | 'right'; note?: string; /** where across it the trail runs */ trail: string; children?: ReactNode }) {
+function Opener({ sentence, after, keys, cloud, side = 'left', note, trail, children }: { sentence?: string; after: string; /** the phrases that take the chapter's colour */ keys?: string[]; cloud?: string; side?: 'left' | 'right'; note?: string; /** where across it the trail runs */ trail: string; children?: ReactNode }) {
   const [lead, rest] = cut(sentence, after)
   return (
     <div data-open className="relative h-[165svh]">
@@ -389,11 +415,11 @@ function Opener({ sentence, after, cloud, side = 'left', note, trail, children }
           <div data-dim="soft" className={`lg:col-span-6 ${side === 'right' ? 'lg:col-start-7' : ''}`}>
             <h2 className="j-say">
               <span className={`${disp} block text-[clamp(1.9rem,3.7vw,3.3rem)] leading-[1.02]`}>
-                <Words text={lead} />
+                <Words text={lead} keys={keys} />
               </span>
               {rest && (
                 <span className="mt-5 block max-w-[32ch] text-[clamp(1.1rem,1.75vw,1.55rem)] leading-[1.32]">
-                  <Words text={rest} />
+                  <Words text={rest} keys={keys} />
                 </span>
               )}
             </h2>
@@ -688,7 +714,7 @@ export function ConceptJ() {
         <ul className={`hidden gap-7 md:flex ${label}`}>
           {SECTIONS.map(([id, name]) => (
             <li key={id}>
-              <a href={`#${id}`} className="transition-colors hover:text-white" style={{ color: active === id ? HOT : DIM }}>
+              <a href={`#${id}`} className="transition-colors hover:text-white" style={{ color: active === id ? TINT[id] : DIM }}>
                 {name}
               </a>
             </li>
@@ -709,7 +735,7 @@ export function ConceptJ() {
             ? INTRO.map((part, i) => (
                 <span key={part}>
                   {i > 0 && ', '}
-                  <a href={INTRO_TO[i]} className="j-toc">
+                  <a href={INTRO_TO[i]} className="j-toc" style={{ color: TINT[INTRO_TO[i].slice(1)] }}>
                     {part}
                   </a>
                 </span>
@@ -723,8 +749,8 @@ export function ConceptJ() {
 
       <div className="relative z-10 mx-auto max-w-[72rem] px-6 md:px-10">
         {/* ============ who: the first cloud grows while the first sentence is read, and a photograph comes out of it ============ */}
-        <section id="bio" data-sec>
-          <Opener sentence={BIO[0]} after="Switzerland," cloud="cover" note={LINES.code} trail={`${GUT} lg:left-[58.7%]`}>
+        <section id="bio" data-sec style={tint('bio')}>
+          <Opener sentence={BIO[0]} after="Switzerland," keys={['Rolle, Switzerland', 'Institut Le Rosey']} cloud="cover" note={LINES.code} trail={`${GUT} lg:left-[58.7%]`}>
             <Pane
               src="/media/portrait/award-ceremony.png"
               alt="Alan Shen in school uniform at a ceremony"
@@ -738,8 +764,8 @@ export function ConceptJ() {
         </section>
 
         {/* ============ projects: one picture frame that stays put while each project's words pass beside it, then the robots ============ */}
-        <section id="projects" data-sec>
-          <Opener sentence={BIO[1]} after="education," cloud="projects" side="right" trail={`${GUT} lg:left-[calc(50%-20vw)]`} />
+        <section id="projects" data-sec style={tint('projects')}>
+          <Opener sentence={BIO[1]} after="education," keys={['AI can support education', 'students', 'teachers']} cloud="projects" side="right" trail={`${GUT} lg:left-[calc(50%-20vw)]`} />
           <div className="pb-24 md:pb-32">
             <div className="lg:mx-[calc(50%-50vw+2.5rem)] lg:grid lg:grid-cols-12 lg:gap-x-12">
               <div className="hidden lg:col-span-7 lg:block">
@@ -832,7 +858,7 @@ export function ConceptJ() {
               <Mark className={`-top-10 ${GUT} lg:left-[58.7%]`} />
               <Mark className={`top-1/2 ${GUT} lg:left-[58.7%]`} />
               <p data-rv className={`${lede} lg:col-span-7`}>
-                {LINES.systems}
+                <Tinted text={LINES.systems} keys={['software I build', 'robots I programme']} />
               </p>
               <p data-rv className="text-[13px] lg:col-span-5" style={{ color: DIM }}>
                 {ROBOTS_NOTE}
@@ -845,17 +871,17 @@ export function ConceptJ() {
         </section>
 
         {/* ============ research: a black hole in the cloud, and the account beside it ============ */}
-        <section id="research" data-sec className="relative">
+        <section id="research" data-sec className="relative" style={tint('research')}>
           {/* On a wide screen the cloud and its black hole stay beside the account for the whole chapter. On a
               narrow or upright one there is no room beside it, so they leave with the opening sentence instead. */}
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[165svh] lg:landscape:h-full">
             <div data-cloud="research" className="sticky top-0 h-[100svh]" />
           </div>
-          <Opener sentence={BIO[4]} after="research" trail={RAIL} />
+          <Opener sentence={BIO[4]} after="research" keys={['research', 'AI and language learning']} trail={RAIL} />
           <div className="relative pb-24 md:pb-32 lg:max-w-[46%]">
             <Mark className={`bottom-10 ${RAIL}`} />
             <p data-rv data-dim="" className="text-[clamp(1.05rem,1.35vw,1.25rem)] leading-[1.6]">
-              {RESEARCH_NOTE}
+              <Tinted text={RESEARCH_NOTE} keys={['Professor Feng Xiao', 'Pomona College', 'CALICO']} />
             </p>
             {/* each paper is a stop on the trail, which runs down the left of the account */}
             <ol data-dim="" className="mt-14 space-y-9">
@@ -876,8 +902,8 @@ export function ConceptJ() {
         </section>
 
         {/* ============ away from the screen: music, then swimming, then volunteering ============ */}
-        <section id="music" data-sec>
-          <Opener sentence={BIO[5]} after="screen," cloud="away" side="right" trail={`${GUT} lg:left-[calc(50%-20vw)]`} />
+        <section id="music" data-sec style={tint('music')}>
+          <Opener sentence={BIO[5]} after="screen," keys={['violin and piano', 'singing and songwriting', 'swim', 'Sanda']} cloud="away" side="right" trail={`${GUT} lg:left-[calc(50%-20vw)]`} />
           <div className="pb-24 md:pb-32">
             <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
               <Pane src="/media/music/violin-stage.png" alt="Alan Shen performing violin on stage" ramp={2} at={[0.44, 0.5]} sizes="(max-width: 1024px) 100vw, 30rem" className="aspect-[3/2] lg:col-span-5 lg:aspect-[4/5]" />
@@ -885,7 +911,7 @@ export function ConceptJ() {
               <div data-dim="" className="relative flex flex-col lg:col-span-7">
                 <Mark className="hidden lg:top-0 lg:-left-6 lg:block" />
                 <p data-rv className={lede}>
-                  {MUSIC_INTRO}
+                  <Tinted text={MUSIC_INTRO} keys={['violin and piano', 'soloist', 'compose my own music']} />
                 </p>
                 <ul className="mt-10 space-y-7 lg:mt-auto">
                   {MUSIC_RELEASES.map((r) => (
