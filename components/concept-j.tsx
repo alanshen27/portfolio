@@ -278,7 +278,7 @@ const byId = (id: string) => PROJECTS.find((p) => p.id === id)!
 const WORK: { id: string; img: string; loop?: string; ramp: number; line: string; note: string; facts: string[] }[] = [
   {
     id: 'project2',
-    img: '/media/projects/scribe/home-dec.jpg',
+    img: '/media/projects/scribe/home-current.jpg',
     ramp: 1,
     line: 'A study app that turns your notes into guided practice. I started it with friends and lead development.',
     note: NOTES.scribe[3],
