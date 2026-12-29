@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react'
  * of gas belongs (`data-cloud`): the cover, the sentence that opens each
  * chapter, and the end. A cloud is not faded in and out. It starts as a small
  * dense bud and opens outward like a flower while its place is held on the
- * screen, then leaves with the page. Each cloud keeps to two colours. Two of
+ * screen, then leaves with the page. Each cloud after the first keeps to two colours. Two of
  * the clouds have a black hole in them: black, with a disc of orange gas
  * turning around it, the one warm colour in the sky. Where there is room, the
  * two ends of the disc are drawn out into long thin wings. The page also marks
@@ -196,6 +196,8 @@ float cloud(vec2 p, vec4 c, vec4 d, vec2 sv, vec2 h, vec2 m, vec2 pp, out float 
   float hn = samp(uv0 * zM * 95.0 + so + vec2(wx * 40.0 + 200.0 + mod(t * 0.7, 256.0) + pp.x * 5.6, wy * 40.0 + 300.0 + pp.y * 5.6 + on * 3.5));
   // the thick middle of the cloud is its first colour and the thin gas around it is its second, with an uneven border between them
   hue = mix(h.y, h.x, smoothstep(0.3, 0.52, env + (hn - 0.47) * 1.4));
+  // the first cloud has all of them instead: teal through blue and violet to magenta, about as much of each
+  if (h.y < 0.0) hue = clamp((hn - 0.37) / 0.06, 0.0, 1.5) + clamp((hn - 0.46) / 0.09, 0.0, 1.5);
   return a;
 }
 
@@ -497,7 +499,7 @@ type Sky = {
   gain: number
   /** how bright its heart is: none for a cloud with a black hole in it */
   core: number
-  /** its two colours: most of it, and the rest. 0 teal, 1 blue, 2 violet, 3 magenta */
+  /** its two colours: most of it, and the rest. 0 teal, 1 blue, 2 violet, 3 magenta. A second of -1 gives it all four. */
   hues: [number, number]
   /** which part of the gas it is made of */
   seed: number
@@ -511,7 +513,7 @@ type Sky = {
 
 /** The clouds, by the name the page gives their place. Down the page they go from teal through blue and violet to magenta, and back to teal. */
 const SKY: Record<string, Sky> = {
-  cover: { x: [0.62, 0.5], y: [0.46, 0.38], spread: 0.72, gain: 1.15, core: 1, hues: [0, 1], seed: 0, kind: 'cover' },
+  cover: { x: [0.62, 0.5], y: [0.46, 0.38], spread: 0.72, gain: 1.15, core: 1, hues: [0, -1], seed: 0, kind: 'cover' },
   projects: { x: [0.3, 0.5], y: [0.5, 0.3], spread: 0.74, gain: 1.15, core: 1, hues: [1, 2], seed: 11 },
   research: { x: [0.76, 0.5], y: [0.5, 0.3], spread: 0.76, gain: 1.2, core: 0, hues: [2, 1], seed: 27, hole: true, wings: [0.5, 0.65] },
   away: { x: [0.3, 0.5], y: [0.5, 0.3], spread: 0.74, gain: 1.15, core: 1, hues: [3, 2], seed: 3 },
