@@ -193,6 +193,8 @@ void main() {
   // ---------- black hole: it gives off nothing. It hides what is behind it and bends what is beside it ----------
   vec2 bg = sc;
   float shadow = 0.0;
+  // how much of a point of light is seen here: none in the hole or in the dark it bends around itself
+  float keep = 1.0;
   if (uBH.w > 0.002) {
     const float D = 40.0;
     const float TS = 0.0651;
@@ -232,6 +234,9 @@ void main() {
     qo.y = -qo.y;
     bg = mix(sc, uBH.xy + qo * uBH.z / m, uBH.w);
     shadow *= uBH.w;
+    // Light that passes close to the hole comes from far off to one side, where there is no gas, so
+    // the hole looks about twice as wide as its shadow. A star there would read as a dot on the hole.
+    keep = 1.0 - uBH.w * (1.0 - smoothstep(1.7, 2.5, ql));
   }
 
   // ---------- the gas: at most two clouds are near the screen at once ----------
@@ -252,7 +257,7 @@ void main() {
     vec2 sp = floor(bg * uRes + vec2(fj * 191.0, mod(uPage * uRes.y * (0.03 + 0.08 * fj * fj), 4096.0) + fj * 67.0));
     if (hash(sp + fj * 13.7) > 0.9989 + 0.00035 * fj) {
       float sb = hash(sp + 7.7);
-      float b = ((0.16 + 0.3 * fj) + (0.3 + 0.1 * fj) * sb) * (0.6 + 0.4 * sin(t * 1.5 + sb * 40.0));
+      float b = ((0.16 + 0.3 * fj) + (0.3 + 0.1 * fj) * sb) * (0.6 + 0.4 * sin(t * 1.5 + sb * 40.0)) * keep;
       if (b > a) {
         a = b;
         // most stars are blue-white, and some are green or pink
@@ -280,7 +285,7 @@ void main() {
     vec2 d = vec2(sc.x - s0.x, (sc.y - s0.y) / aspect);
     float along = -(d.x * 0.868 + d.y * 0.496);
     float off = d.x * 0.496 - d.y * 0.868;
-    if (along > 0.0 && along < 0.16 && abs(off) < 0.004) a += (1.0 - along / 0.16) * (1.0 - sT) * 0.9 * (1.0 - min(1.0, thin * 2.5)) * (1.0 - shadow);
+    if (along > 0.0 && along < 0.16 && abs(off) < 0.004) a += (1.0 - along / 0.16) * (1.0 - sT) * 0.9 * (1.0 - min(1.0, thin * 2.5)) * keep;
   }
 
   a = clamp(a, 0.0, 1.0);
