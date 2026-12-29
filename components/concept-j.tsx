@@ -32,7 +32,9 @@ const BG = '#0A0807'
 const FG = '#EDE3D6'
 const SOFT = '#D2C8BC'
 const DIM = '#A2968A'
-const HOT = '#F08A3C'
+// the accent is one of the colours of the gas
+const ACCENT = '#6FE0D2'
+const HOT = 'var(--j-hot)'
 const LINE = '#ffffff17'
 const disp = 'font-[family-name:var(--font-doto)] font-black'
 const label = 'text-[11px] uppercase tracking-[0.16em]'
@@ -284,7 +286,7 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; line: string
   },
   {
     id: 'project1',
-    img: '/media/projects/studious/classes-dec.jpg',
+    img: '/media/projects/studious/ai-studio-dark.jpg',
     ramp: 0,
     line: 'A learning-management system for teachers. I started it in 2023 and lead development with seven students.',
     note: NOTES.studious[4],
@@ -567,7 +569,7 @@ export function ConceptJ() {
   }, [])
 
   return (
-    <div ref={root} className="relative overflow-x-clip font-[family-name:var(--font-isans)] text-[15px] leading-relaxed" style={{ background: BG, color: FG }}>
+    <div ref={root} className="relative overflow-x-clip font-[family-name:var(--font-isans)] text-[15px] leading-relaxed" style={{ background: BG, color: FG, '--j-hot': ACCENT } as CSSProperties}>
       <style>{`
         .j-js [data-rv] { opacity: 0; transform: translateY(14px) }
         .j-js [data-rv].j-on { opacity: 1; transform: none; transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1) }
@@ -644,7 +646,7 @@ export function ConceptJ() {
           <dl className="mt-16 grid grid-cols-2 border-t border-l md:grid-cols-3 xl:grid-cols-6" style={{ borderColor: LINE }}>
             {HIGHLIGHTS.map((h) => (
               <Link key={h.label} href={h.href} data-rv className="group block border-r border-b px-4 py-5" style={{ borderColor: LINE }}>
-                <dt className={`${disp} ${h.compact ? 'text-[17px]' : 'text-[22px]'} flex h-6 items-end leading-none whitespace-nowrap transition-colors group-hover:text-[#F08A3C]`}>{h.value}</dt>
+                <dt className={`${disp} ${h.compact ? 'text-[17px]' : 'text-[22px]'} flex h-6 items-end leading-none whitespace-nowrap transition-colors group-hover:text-[color:var(--j-hot)]`}>{h.value}</dt>
                 <dd className={`${label} mt-4`} style={{ color: HOT }}>
                   {h.label}
                 </dd>
@@ -722,7 +724,7 @@ export function ConceptJ() {
               <li key={p.id} data-rv>
                 <Link href={`/work#${p.id}`} className="group grid h-full grid-cols-[8.5rem_1fr] gap-x-5 border-b py-3" style={{ borderColor: LINE }}>
                   <span>
-                    <span className="block transition-colors group-hover:text-[#F08A3C]">{p.name}</span>
+                    <span className="block transition-colors group-hover:text-[color:var(--j-hot)]">{p.name}</span>
                     <span className="block text-[12px]" style={{ color: DIM }}>
                       {p.timeframe ?? ''}
                     </span>
@@ -907,7 +909,7 @@ export function ConceptJ() {
         {/* ============ contact ============ */}
         <Section id="contact" open>
           <a href={`mailto:${EMAIL}`} data-rv className="group block pb-28">
-            <span className={`${disp} block text-[clamp(2.4rem,7vw,6rem)] leading-none transition-colors group-hover:text-[#F08A3C]`}>Say hello.</span>
+            <span className={`${disp} block text-[clamp(2.4rem,7vw,6rem)] leading-none transition-colors group-hover:text-[color:var(--j-hot)]`}>Say hello.</span>
             <span className="j-link mt-8 inline-block pb-1 text-[14px]">{EMAIL}</span>
           </a>
         </Section>

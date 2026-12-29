@@ -249,6 +249,8 @@ void main() {
 
   // which colour the gas is here
   float hv = clamp((samp(uv0 * zM * 70.0 + vec2(wx * 40.0 + 200.0 + mod(t * 0.7, 256.0) + pp.x * 5.6, wy * 40.0 + 300.0 + pp.y * 5.6 + page * 3.5)) - 0.36) / 0.26 * 3.0, 0.0, 3.0);
+  // at the end of the page the gas leans to its cooler colours, so the page does not close on orange
+  hv = max(0.0, hv - 1.15 * uCam.y);
 
   // ---------- stars at three depths: the nearer ones are fewer and brighter, and slide past faster as the page moves ----------
   for (int j = 0; j < 3; j++) {

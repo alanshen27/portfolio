@@ -21,7 +21,7 @@ export default function Page() {
             <p className="mb-auto text-[11px] opacity-60">
               {o.key} · {o.name}
             </p>
-            <p className={`text-[11px] ${o.label}`} style={{ color: '#F08A3C' }}>
+            <p className={`text-[11px] ${o.label}`} style={{ color: '#6FE0D2' }}>
               02 / 07
             </p>
             <h2 className={`mt-1 text-[34px] leading-none ${o.h2}`} style={{ fontFamily: o.display }}>
