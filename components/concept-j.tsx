@@ -304,7 +304,7 @@ const LEFT_OUT = ['project-beehave']
 const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: string; note?: string; facts: string[] }[] = [
   {
     id: 'project2',
-    img: '/media/projects/scribe/simulator.jpg',
+    img: '/media/projects/scribe/simulator-full.jpg',
     ramp: 1,
     lead: BIO[2],
     facts: ['~8,000 users', '27 countries', '1st, HackHarvard China ’25'],
@@ -319,7 +319,7 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: strin
   },
   {
     id: 'project-duet',
-    img: '/media/projects/duet/waits.jpg',
+    img: '/media/projects/duet/waits-tall.jpg',
     ramp: 2,
     note: byId('project-duet').points?.[1],
     facts: ['iOS app and coach server', 'one note for the teacher', 'goduet.app'],
@@ -688,6 +688,8 @@ export function ConceptJ() {
         .j-ghost { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none }
         .j-real { position: absolute; inset: 0; pointer-events: none }
         .j-pane[data-live] .j-real { pointer-events: auto }
+        .j-tray { background: linear-gradient(150deg, #1b2440, #11131f 60%, #17142b) }
+        .j-tray .j-pane .j-tilt { transform: none; border-radius: 5px }
         /* the pictures of the projects stage share its one frame */
         .j-layer .j-tilt { transform: none; will-change: auto; overflow: visible; isolation: auto; border-radius: 0; background: none }
         .j-layer .j-tilt::after { content: none }
@@ -770,10 +772,13 @@ export function ConceptJ() {
             <div className="lg:mx-[calc(50%-50vw+2.5rem)] lg:grid lg:grid-cols-12 lg:gap-x-12">
               <div className="hidden lg:col-span-7 lg:block">
                 <div className="sticky top-0 flex h-screen items-center">
-                  <div data-stage className="j-tilt relative max-h-[66vh] w-full" style={{ aspectRatio: '16 / 10' }}>
-                    {WORK.map((w, i) => (
-                      <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} at={[0.5, 0]} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
-                    ))}
+                  {/* a tray with each picture whole inside it: it is always the shape of the pictures, so none is cropped */}
+                  <div data-stage className="j-tilt j-tray relative mx-auto w-[min(100%,102vh)] p-5">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px]">
+                      {WORK.map((w, i) => (
+                        <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -784,7 +789,9 @@ export function ConceptJ() {
                   const p = byId(w.id)
                   return (
                     <article key={w.id} data-step className="lg:flex lg:min-h-[60vh] lg:max-w-[34rem] lg:flex-col lg:justify-center">
-                      <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio="16 / 10" at={[0.5, 0]} alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} className="mb-7 lg:hidden" />
+                      <div className="j-tray mb-7 rounded-[8px] border border-[#ffffff1f] p-2.5 md:p-4 lg:hidden">
+                        <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio="16 / 10" alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} />
+                      </div>
                       <div data-dim="">
                         <p data-rv className={label} style={{ color: DIM }}>
                           {p.timeframe}
