@@ -165,11 +165,21 @@ function Field() {
       const wide = aspect > 1
       const cx = (wide ? 0.62 : 0.5) + (ptr.x - 0.5) * 0.04
       const cy = (wide ? 0.46 : 0.38) + (ptr.y - 0.5) * 0.04
-      // scrolling flies into the cloud: it grows, thins and opens up
-      const zoom = 1 / (1 + e * 1.3)
+      // three sheets of gas at different depths: scrolling flies into them at
+      // different speeds, and they slide past each other as the page moves
+      const page = window.scrollY / window.innerHeight
+      const zF = 1 / (1 + e * 0.6)
+      const zM = 1 / (1 + e * 1.3)
+      const zN = 1 / (1 + e * 2.6)
+      const pxF = (ptr.x - 0.5) * 0.03
+      const pxM = (ptr.x - 0.5) * 0.08
+      const pxN = (ptr.x - 0.5) * 0.2
+      const pyF = (ptr.y - 0.5) * 0.03 + page * 0.02
+      const pyM = (ptr.y - 0.5) * 0.08 + page * 0.05
+      const pyN = (ptr.y - 0.5) * 0.2 + page * 0.13
       const envR = 0.72 + e * 1.6
-      const gain = 2.1 * (1 - e * 0.72)
-      const core = 0.55 * (1 - e)
+      const gain = 1.15 * (1 - e * 0.74)
+      const core = 0.5 * (1 - e)
       const d1 = t * 1.6
       const d2 = t * 2.4
       // a shooting star every few seconds
@@ -180,18 +190,46 @@ function Field() {
       const shoot = !reduce && sT < 1
       for (let y = 0; y < H; y++) {
         const v0 = (y / H - cy) / (wide ? 1 : aspect)
-        const v = v0 * zoom
         for (let x = 0; x < W; x++) {
           const u0 = (x / W - cx) * (wide ? aspect : 1)
-          const u = u0 * zoom
-          const wx = samp(u * 60 + d1 + 11, v * 60 + 40) - 0.5
-          const wy = samp(u * 60 + 90, v * 60 - d1 + 7) - 0.5
-          let d = samp(u * 105 + wx * 80 + d1, v * 105 + wy * 80) * 0.68 + samp(u * 270 + wy * 110 - d2 + 50, v * 270 + wx * 110 + 120) * 0.32
-          d = (d - 0.3) / 0.36
-          if (d < 0) d = 0
-          const rr = (u0 * u0 * 0.75 + v0 * v0 * 1.25) / (envR * envR)
           const r2 = u0 * u0 + v0 * v0
-          let a = d * Math.exp(-rr * 2.4) * gain + Math.exp(-r2 / 0.02) * core
+          const env = Math.exp((-(u0 * u0 * 0.75 + v0 * v0 * 1.25) / (envR * envR)) * 2.4)
+          // far sheet: broad and faint
+          let u = u0 * zF + pxF
+          let v = v0 * zF + pyF
+          const wx = samp(u * 60 + d1 + 11, v * 60 + 40) - 0.5
+          let far = (samp(u * 100 + wx * 80, v * 100 + wx * 60 + 13) - 0.3) / 0.36
+          if (far < 0) far = 0
+          // middle sheet: the bright body, lit from the core
+          u = u0 * zM + pxM
+          v = v0 * zM + pyM
+          const wy = samp(u * 60 + 90, v * 60 - d1 + 7) - 0.5
+          const mu = u * 150 + wy * 90 + d1 + 70
+          const mv = v * 150 + wx * 90 + 31
+          const raw = samp(mu, mv)
+          let mid = (raw * 0.7 + samp(u * 300 - d2, v * 300 + wy * 110 + 120) * 0.3 - 0.3) / 0.36
+          if (mid < 0) mid = 0
+          else if (mid > 1) mid = 1
+          // gas facing the core is bright, gas behind a thicker clump is in shadow
+          const inv = 9 / (Math.sqrt(r2) + 0.02)
+          let shade = 0.85 + (raw - samp(mu - u0 * inv, mv - v0 * inv)) * 4.5
+          if (shade < 0.3) shade = 0.3
+          else if (shade > 1.45) shade = 1.45
+          // near sheet: dark dust that blocks what is behind it
+          u = u0 * zN + pxN
+          v = v0 * zN + pyN
+          let dust = (samp(u * 85 + wy * 50 + 150 - d1 * 1.5, v * 85 + wx * 50 + 220) - 0.5) / 0.22
+          if (dust < 0) dust = 0
+          else if (dust > 1) dust = 1
+          let a = far * 0.38 * env
+          a = a * (1 - 0.35 * mid) + mid * shade * env * 0.95
+          a = a * gain + Math.exp(-r2 / 0.02) * core
+          const st = stars[y * W + x]
+          if (st) {
+            const tw = st * (0.55 + 0.45 * Math.sin(t * 1.5 + st * 40))
+            if (tw > a) a = tw
+          }
+          a = a * (1 - 0.82 * dust) + dust * 0.05 * env
           if (shoot) {
             const px = x / W - shx
             const py = (y / H - shy) / aspect
@@ -199,15 +237,10 @@ function Field() {
             const off = px * 0.496 - py * 0.868
             if (along > 0 && along < 0.16 && off > -0.004 && off < 0.004) a += (1 - along / 0.16) * (1 - sT) * 0.9
           }
-          const st = stars[y * W + x]
-          if (st) {
-            const tw = st * (0.55 + 0.45 * Math.sin(t * 1.5 + st * 40))
-            if (tw > a) a = tw
-          }
           if (a > 1) a = 1
           const th = B4[(x & 3) + ((y & 3) << 2)]
           // which colour the gas is here, dithered between neighbouring ramps
-          let hv = ((samp(u * 70 + wx * 40 + 200 + t * 0.7, v * 70 + wy * 40 + 300) - 0.36) / 0.26) * 3
+          let hv = ((samp(u0 * zM * 70 + wx * 40 + 200 + t * 0.7 + pxM * 70, v0 * zM * 70 + wy * 40 + 300 + pyM * 70) - 0.36) / 0.26) * 3
           if (hv < 0) hv = 0
           else if (hv > 3) hv = 3
           let ri = hv | 0
@@ -244,29 +277,40 @@ function Field() {
 
 /* ---------------- dither reveal ---------------- */
 
-/** Covers its children with dither cells that clear as the block scrolls up the screen. */
+/**
+ * Brings its children in gradually as the block scrolls up the screen: they
+ * fade and settle while a fine dither pattern thins out over them.
+ */
 function Dissolve({ children, className = '' }: { children: ReactNode; className?: string }) {
   const wrap = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
   const cv = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const el = wrap.current!
+    const body = inner.current!
     const canvas = cv.current!
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       canvas.style.display = 'none'
       return
     }
     const ctx = canvas.getContext('2d')!
-    const CELL = 7
-    let last = -1
+    const CELL = 4
+    let cur = 0
     let raf = 0
     const paint = () => {
       raf = 0
       const r = el.getBoundingClientRect()
       const vh = window.innerHeight
-      const prog = Math.max(0, Math.min(1, (vh * 0.98 - r.top) / (vh * 0.5)))
-      if (Math.abs(prog - last) < 0.004) return
-      last = prog
-      if (prog >= 1) {
+      // spread over most of a screen of scrolling, and eased, so nothing snaps in
+      const target = Math.max(0, Math.min(1, (vh - r.top) / (vh * 0.85)))
+      cur += (target - cur) * 0.09
+      if (Math.abs(target - cur) < 0.002) cur = target
+      else raf = requestAnimationFrame(paint)
+      const prog = cur * cur * (3 - 2 * cur)
+      body.style.opacity = String(0.12 + prog * 0.88)
+      body.style.transform = `scale(${1.06 - prog * 0.06})`
+      body.style.filter = prog < 0.98 ? `blur(${(1 - prog) * 10}px)` : 'none'
+      if (prog >= 0.999) {
         canvas.style.display = 'none'
         return
       }
@@ -279,12 +323,13 @@ function Dissolve({ children, className = '' }: { children: ReactNode; className
       }
       const img = ctx.createImageData(w, hh)
       const buf = new Uint32Array(img.data.buffer)
+      const lead = prog * 1.35
       for (let y = 0; y < hh; y++)
         for (let x = 0; x < w; x++) {
-          // the pattern clears from the bottom edge first, like ink lifting
-          const th = B8[(x & 7) + ((y & 7) << 3)] * 0.75 + (1 - y / hh) * 0.25
-          const lead = prog * 1.12
-          buf[y * w + x] = th > lead ? PALETTE[0] : th > lead - 0.07 ? PALETTE[3] : 0
+          const k = (B8[(x & 7) + ((y & 7) << 3)] * 0.7 + (1 - y / hh) * 0.3 - lead) / 0.3
+          if (k <= 0) continue
+          // each cell fades out rather than switching off
+          buf[y * w + x] = ((Math.min(1, k) * 235) << 24) | 0x07080a
         }
       ctx.putImageData(img, 0, 0)
     }
@@ -302,7 +347,9 @@ function Dissolve({ children, className = '' }: { children: ReactNode; className
   }, [])
   return (
     <div ref={wrap} className={`relative overflow-hidden ${className}`}>
-      {children}
+      <div ref={inner} className="absolute inset-0 will-change-transform">
+        {children}
+      </div>
       <canvas ref={cv} aria-hidden className="pointer-events-none absolute inset-0 z-10 h-full w-full" style={{ imageRendering: 'pixelated' }} />
     </div>
   )
@@ -455,6 +502,143 @@ function Glyph({ kind, className = '' }: { kind: Kind; className?: string }) {
   return <canvas ref={ref} aria-hidden className={`pointer-events-none ${className}`} style={{ imageRendering: 'pixelated' }} />
 }
 
+/* ---------------- big set-pieces between sections ---------------- */
+
+type SceneKind = 'blackhole' | 'supernova'
+
+/** Returns brightness and a colour position (0 teal … 3 gold) at (u, v); p is how far the band has scrolled through the screen. */
+const SCENES: Record<SceneKind, (u: number, v: number, t: number, p: number) => [number, number]> = {
+  blackhole(u, v, t, p) {
+    const rs = 0.2 + p * 0.06
+    const r = Math.hypot(u, v)
+    const th = Math.atan2(v, u)
+    // the disc, tilted almost edge-on, tipping a little as the page scrolls
+    const tilt = 0.16 + p * 0.1
+    const yd = v / tilt
+    const rd = Math.hypot(u, yd)
+    let a = 0
+    let hue = 3
+    if (rd > rs * 1.5 && rd < rs * 5.2 && (v > 0 || r > rs * 1.02)) {
+      const q = (rd - rs * 1.5) / (rs * 3.7)
+      const swirl = 0.55 + 0.45 * Math.sin(rd * 46 - Math.atan2(yd, u) * 3 - t * 1.4)
+      // the side turning toward us is brighter
+      a = (1 - q) ** 1.6 * swirl * (0.75 - 0.45 * (u / rd)) * 1.5
+      hue = 3 - q * 2.2
+    }
+    // light from the far side of the disc, bent up and over the hole
+    if (r > rs) {
+      const k = (r - rs * 1.32) / (rs * 0.34)
+      if (k > -1 && k < 1) {
+        const arc = (1 - k * k) ** 2 * (0.35 + 0.65 * Math.abs(Math.sin(th))) * (0.8 + 0.2 * Math.sin(th * 9 + t))
+        if (arc > a) {
+          a = arc
+          hue = 2.6
+        }
+      }
+      const ring = (r - rs * 1.03) / (rs * 0.05)
+      if (ring > -1 && ring < 1) a = Math.max(a, 1 - ring * ring)
+    }
+    return [a, hue]
+  },
+  supernova(u, v, t, p) {
+    const r = Math.hypot(u, v)
+    const th = Math.atan2(v, u)
+    const n = 0.5 * Math.sin(th * 3 + 0.7 + t * 0.05) + 0.3 * Math.sin(th * 7 - 1.3) + 0.2 * Math.sin(th * 13 + 2.1 + t * 0.07)
+    // the shell blows outward as the band crosses the screen
+    const R = (0.12 + p * 0.95) * (1 + 0.16 * n)
+    const wid = 0.035 + p * 0.07
+    const fil = 0.5 + 0.5 * Math.sin(th * 47 + 5 * Math.sin(th * 5 + 1) + r * 30 - t * 0.5)
+    let a = 0
+    const d = (r - R) / wid
+    if (d > -1 && d < 1) a = (1 - d * d) ** 2 * (0.4 + 0.6 * fil)
+    if (r < R) {
+      const q = r / R
+      const ray = Math.sin(th * 11 + n * 2.4)
+      a += q * q * 0.3 * fil + (ray > 0 ? ray ** 4 * 0.3 * (1 - q) : 0)
+    }
+    a += Math.max(0, 1 - r / 0.12) ** 2 * 1.4 * (1 - p * 0.7)
+    return [a, 3 - Math.min(1, r / (R + wid)) ** 1.6 * 2.6]
+  },
+}
+
+/** A full-width dithered scene that plays against the scroll. */
+function Scene({ kind, caption }: { kind: SceneKind; caption: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current!
+    const ctx = canvas.getContext('2d')!
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const shape = SCENES[kind]
+    let W = 0
+    let H = 0
+    let img: ImageData
+    let buf: Uint32Array
+    const size = () => {
+      const r = canvas.getBoundingClientRect()
+      const scale = Math.max(3, r.width / 420)
+      W = Math.max(8, Math.ceil(r.width / scale))
+      H = Math.max(8, Math.ceil(r.height / scale))
+      canvas.width = W
+      canvas.height = H
+      img = ctx.createImageData(W, H)
+      buf = new Uint32Array(img.data.buffer)
+    }
+    size()
+    let raf = 0
+    let seen = false
+    let lastT = 0
+    let p = 0
+    const draw = (now: number) => {
+      raf = seen ? requestAnimationFrame(draw) : 0
+      if (now - lastT < 33 && lastT) return
+      lastT = now
+      const t = reduce ? 2 : now / 1000
+      const r = canvas.getBoundingClientRect()
+      const target = Math.max(0, Math.min(1, (window.innerHeight - r.top) / (window.innerHeight + r.height)))
+      p += (target - p) * 0.12
+      const aspect = W / H
+      for (let y = 0; y < H; y++) {
+        const v = ((y / H) * 2 - 1) * 0.6
+        for (let x = 0; x < W; x++) {
+          const u = ((x / W) * 2 - 1) * aspect * 0.6
+          const out = shape(u, v, t, p)
+          let a = out[0]
+          if (a > 1) a = 1
+          let hv = out[1]
+          if (hv < 0) hv = 0
+          else if (hv > 3) hv = 3
+          let ri = hv | 0
+          if (ri < 3 && hv - ri > B4[((x + 2) & 3) + (((y + 1) & 3) << 2)]) ri++
+          const lv = a * 4
+          let i = lv | 0
+          if (i < 4 && lv - i > B4[(x & 3) + ((y & 3) << 2)]) i++
+          buf[y * W + x] = i ? RAMPS[ri][i] : 0
+        }
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    const io = new IntersectionObserver(([en]) => {
+      seen = en.isIntersecting
+      if (seen && !raf) raf = requestAnimationFrame(draw)
+    })
+    io.observe(canvas)
+    window.addEventListener('resize', size)
+    return () => {
+      io.disconnect()
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', size)
+    }
+  }, [kind])
+  return (
+    <figure className="relative left-1/2 w-screen -translate-x-1/2">
+      <canvas ref={ref} aria-hidden className="block h-[70vh] w-full" style={{ imageRendering: 'pixelated', background: `linear-gradient(${BG}00, ${BG} 18%, ${BG} 82%, ${BG}00)` }} />
+      <figcaption data-rv className="absolute bottom-8 left-6 text-[12px] md:left-10" style={{ color: DIM }}>
+        {caption}
+      </figcaption>
+    </figure>
+  )
+}
+
 /** A muted loop that only plays while it is on screen. */
 function Loop({ src, poster, alt }: { src: string; poster: string; alt: string }) {
   const ref = useRef<HTMLVideoElement>(null)
@@ -584,7 +768,7 @@ export function ConceptJ() {
   return (
     <div ref={root} className={`${mono} relative text-[14px] leading-relaxed`} style={{ background: BG, color: FG }}>
       <style>{`
-        [data-rv] { opacity: 0; transform: translateY(14px); filter: blur(3px); transition: opacity .7s ease, transform .7s ease, filter .7s ease }
+        [data-rv] { opacity: 0; transform: translateY(22px); filter: blur(6px); transition: opacity 1.3s cubic-bezier(.2,.7,.2,1), transform 1.3s cubic-bezier(.2,.7,.2,1), filter 1.3s ease }
         [data-rv].j-on { opacity: 1; transform: none; filter: none }
         @media (prefers-reduced-motion: reduce) { [data-rv] { opacity: 1; transform: none; filter: none; transition: none } }
         .j-link { border-bottom: 1px solid ${LINE}; transition: color .2s, border-color .2s }
@@ -725,6 +909,8 @@ export function ConceptJ() {
           </ul>
         </Section>
 
+        <Scene kind="blackhole" caption="a black hole and its disc of gas, with light from the far side bent over the top" />
+
         {/* ============ research ============ */}
         <Section id="research">
           <p data-rv className="max-w-[70ch] text-[15px] leading-[1.8]">
@@ -802,6 +988,8 @@ export function ConceptJ() {
             ))}
           </ul>
         </Section>
+
+        <Scene kind="supernova" caption="a supernova, blown outward by scrolling" />
 
         {/* ============ off screen ============ */}
         <Section id="off-screen">
