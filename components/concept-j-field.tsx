@@ -272,7 +272,7 @@ void main() {
   }
   a *= 1.0 - thin;
 
-  // a shooting star every few seconds, which keeps clear of the text
+  // a shooting star every few seconds; it keeps clear of the text, and it is not seen across a black hole
   float sT = mod(t, 6.5) / 0.9;
   if (sT < 1.0) {
     float seed = floor(t / 6.5);
@@ -280,7 +280,7 @@ void main() {
     vec2 d = vec2(sc.x - s0.x, (sc.y - s0.y) / aspect);
     float along = -(d.x * 0.868 + d.y * 0.496);
     float off = d.x * 0.496 - d.y * 0.868;
-    if (along > 0.0 && along < 0.16 && abs(off) < 0.004) a += (1.0 - along / 0.16) * (1.0 - sT) * 0.9 * (1.0 - min(1.0, thin * 2.5));
+    if (along > 0.0 && along < 0.16 && abs(off) < 0.004) a += (1.0 - along / 0.16) * (1.0 - sT) * 0.9 * (1.0 - min(1.0, thin * 2.5)) * (1.0 - shadow);
   }
 
   a = clamp(a, 0.0, 1.0);
@@ -544,8 +544,11 @@ export function Field() {
       gl.uniform4fv(uBox, boxes)
       gl.uniform1fv(uDim, dims)
 
-      if (hole) {
-        gl.uniform4f(uBH, hole.sky.x[tall] + (ptr.x - 0.5) * 0.04, hole.sky.y[tall] + hole.k * FAR + (ptr.y - 0.5) * 0.04, tall ? 0.042 : 0.05, 1 - smooth(1.7, 2.4, Math.abs(hole.k)))
+      // A black hole is only seen against gas, so it opens with its cloud: there is none in the bud, and
+      // it is full size once the cloud is.
+      const wide = hole ? smooth(0.2, 0.9, hole.grow) : 0
+      if (hole && wide > 0.03) {
+        gl.uniform4f(uBH, hole.sky.x[tall] + (ptr.x - 0.5) * 0.04, hole.sky.y[tall] + hole.k * FAR + (ptr.y - 0.5) * 0.04, (tall ? 0.042 : 0.05) * wide, 1 - smooth(1.7, 2.4, Math.abs(hole.k)))
       } else gl.uniform4f(uBH, 0, 0, 1, 0)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
