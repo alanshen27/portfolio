@@ -281,13 +281,29 @@ const cut = (s = '', after: string): [string, string] => {
 const INTRO = HOME_INTRO.split(', ')
 const INTRO_TO = ['#projects', '#research', '#music']
 
+// Where a paragraph says something the page shows again further down, in a list or in the record, that sentence is
+// left out here. Nothing is reworded: whole sentences are dropped, and the rest stands as written.
+const without = (s: string, ...cuts: string[]) => cuts.reduce((t, c) => t.replace(c, ''), s).replace(/\s+/g, ' ').trim()
+const ROBOTS_NOTE = without(
+  NOTES.competition[0],
+  'I scored 1000 / 1000 in the February 2026 USACO Silver contest and was promoted to Gold.',
+  'Our team received the Excellence Award at Alpine Robo Games 2026 and qualified for the World Championship in St. Louis.',
+)
+const RESEARCH_NOTE = without(
+  NOTES.research[0],
+  'I am the fourth author of “Training AI for Pragmatics Assessment”, a chapter in Generative AI for Pragmatics: Research, Teaching, and Assessment, edited by Naoko Taguchi and forthcoming from Cambridge University Press.',
+  'I also contributed to a published piece on API endpoints in Chinese international education and a conference paper on Luduan.ai.',
+)
+
+// Beehave is kept off this page
+const LEFT_OUT = ['project-beehave']
+
 const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: string; note?: string; facts: string[] }[] = [
   {
     id: 'project2',
     img: '/media/projects/scribe/simulator.jpg',
     ramp: 1,
     lead: BIO[2],
-    note: NOTES.scribe[3],
     facts: ['~8,000 users', '27 countries', '1st, HackHarvard China ’25'],
   },
   {
@@ -296,15 +312,7 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: strin
     loop: '/media/projects/studious/magnet.mp4',
     ramp: 0,
     lead: BIO[3],
-    note: NOTES.studious[4],
     facts: ['in teacher testing, Romania', '3 school demos', '4 pilots planned, Nepal'],
-  },
-  {
-    id: 'project-beehave',
-    img: '/media/projects/beehave/ask.jpg',
-    ramp: 1,
-    note: byId('project-beehave').points?.[1],
-    facts: ['macOS menu bar app', 'camera frames never stored', 'beehave.study'],
   },
   {
     id: 'project-duet',
@@ -314,7 +322,7 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: strin
     facts: ['iOS app and coach server', 'one note for the teacher', 'goduet.app'],
   },
 ]
-const REST = PROJECTS.filter((p) => !WORK.some((w) => w.id === p.id))
+const REST = PROJECTS.filter((p) => !WORK.some((w) => w.id === p.id) && !LEFT_OUT.includes(p.id))
 
 type Tile = { src: string; loop?: string; cap: string; ramp: number }
 const ROBOTS: Tile[] = [
@@ -827,7 +835,7 @@ export function ConceptJ() {
                 {LINES.systems}
               </p>
               <p data-rv className="text-[13px] lg:col-span-5" style={{ color: DIM }}>
-                {NOTES.competition[0]}
+                {ROBOTS_NOTE}
               </p>
             </div>
             <div className="mt-12">
@@ -847,7 +855,7 @@ export function ConceptJ() {
           <div className="relative pb-24 md:pb-32 lg:max-w-[46%]">
             <Mark className={`bottom-10 ${RAIL}`} />
             <p data-rv data-dim="" className="text-[clamp(1.05rem,1.35vw,1.25rem)] leading-[1.6]">
-              {NOTES.research[0]}
+              {RESEARCH_NOTE}
             </p>
             {/* each paper is a stop on the trail, which runs down the left of the account */}
             <ol data-dim="" className="mt-14 space-y-9">
