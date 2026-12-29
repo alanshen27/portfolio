@@ -676,7 +676,7 @@ export const AWARDS: Award[] = [
       'Our Scribe team received 1st Place Overall, the “Best Overall Hack” award.',
     date: 'Aug 2025',
     image: '/media/logos/hackharvard.svg',
-    photo: '/media/hackathons/hackharvard-win.jpg',
+    photo: '/media/hackathons/hackharvard-china-team.jpg',
     id: 'award1',
   },
   {
@@ -711,7 +711,7 @@ export const AWARDS: Award[] = [
       'I attended HackHarvard 2025 with one of the two high-school teams invited.',
     date: 'Oct 2025',
     image: '/media/logos/hackharvard.svg',
-    photo: '/media/hackathons/hackharvard-2025.jpg',
+    photo: '/media/hackathons/hackharvard-delegation.jpg',
     id: 'award2',
   },
   {
