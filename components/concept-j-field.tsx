@@ -96,7 +96,8 @@ uniform vec2 uRes;
 uniform float uT;
 uniform vec3 uCam;   // cover progress, end progress, scroll in screens
 uniform vec2 uPtr;
-uniform vec4 uNeb;   // spread, gain, core, thin-cloud gain
+uniform vec2 uAt;    // where the gas is gathered, on screen
+uniform vec3 uNeb;   // spread, gain, core
 uniform vec4 uCol;   // text column: left, right, feather, how much to dim
 uniform vec2 uSpan[3];
 uniform vec4 uBH;    // centre x, y, shadow radius, visibility
@@ -118,6 +119,7 @@ float n3(vec3 x) {
   return mix(rg.x, rg.y, f.z);
 }
 float ridge(float n) { float r = 1.0 - abs(2.0 * n - 1.0); return r * r * r; }
+float thin(float n) { n -= 0.5; return exp(-n * n / 0.0014); }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float bayer(vec2 p) { return texture2D(uBayer, (floor(p) + 0.5) / 4.0).r; }
 
@@ -216,10 +218,8 @@ void main() {
     cavity = 1.0 - uBH.w * 0.9 * (1.0 - smoothstep(3.0, 9.5, ql * (0.7 + 0.7 * samp(q * 9.0 + 50.0))));
   }
 
-  // ---------- the nebula: three sheets of gas at different depths ----------
-  float cx = (wide ? 0.62 : 0.5) + pp.x * 0.04;
-  float cy = (wide ? 0.46 : 0.38) + pp.y * 0.04;
-  vec2 uv0 = (bg - vec2(cx, cy)) * m;
+  // ---------- the nebula: three sheets of gas at different depths, gathered around one place ----------
+  vec2 uv0 = (bg - uAt) * m;
   float r2 = dot(uv0, uv0);
   float env = exp(-(uv0.x * uv0.x * 0.75 + uv0.y * uv0.y * 1.25) / (uNeb.x * uNeb.x) * 2.4);
   float zF = 1.0 / (1.0 + e * 0.6);
@@ -250,32 +250,15 @@ void main() {
   // which colour the gas is here
   float hv = clamp((samp(uv0 * zM * 70.0 + vec2(wx * 40.0 + 200.0 + mod(t * 0.7, 256.0) + pp.x * 5.6, wy * 40.0 + 300.0 + pp.y * 5.6 + page * 3.5)) - 0.36) / 0.26 * 3.0, 0.0, 3.0);
 
-  // ---------- thin clouds you fly through further down the page ----------
-  float wisp = 0.0;
-  float wh = 0.0;
-  if (uNeb.w > 0.002) {
-    for (int j = 0; j < 3; j++) {
-      float fj = float(j);
-      float along = page * 0.2 + fj / 3.0 + t * 0.004;
-      float ph = fract(along);
-      float cyc = floor(along);
-      float d = 2.4 * pow(0.09, ph);
-      float w = smoothstep(0.0, 0.2, ph) * (1.0 - smoothstep(0.68, 1.0, ph));
-      vec2 P = uv0 * d * 110.0 + pp * (14.0 / d) + vec2(fj * 71.0 + cyc * 37.0 + 5.0, fj * 113.0 + cyc * 59.0 + d1 * 0.5);
-      float g = clamp((samp(P + vec2(wx, wy) * 40.0) - 0.5) / 0.22, 0.0, 1.0);
-      wisp += w * g;
-      wh += w * g * mod(fj * 2.0 + cyc, 4.0) * 0.75;
+  // ---------- stars at three depths: the nearer ones are fewer and brighter, and slide past faster as the page moves ----------
+  for (int j = 0; j < 3; j++) {
+    float fj = float(j);
+    vec2 sp = floor(bg * uRes + vec2(fj * 191.0, page * uRes.y * (0.03 + 0.08 * fj * fj) + fj * 67.0));
+    if (hash(sp + fj * 13.7) > 0.9989 + 0.00035 * fj) {
+      float sb = hash(sp + 7.7);
+      sb = (0.16 + 0.3 * fj) + (0.3 + 0.1 * fj) * sb;
+      a = max(a, sb * (0.6 + 0.4 * sin(t * 1.5 + sb * 40.0)));
     }
-    float wa = wisp * uNeb.w;
-    hv = mix(hv, wh / max(wisp, 0.001), clamp(wa / (a + wa + 0.001), 0.0, 1.0));
-    a += wa * cavity;
-  }
-
-  // ---------- stars ----------
-  vec2 sp = floor(bg * uRes);
-  if (hash(sp) > 0.9972) {
-    float sb = 0.2 + 0.8 * hash(sp + 7.7);
-    a = max(a, sb * (0.55 + 0.45 * sin(t * 1.5 + sb * 40.0)));
   }
 
   // the hole and its disc sit inside the gas
@@ -284,43 +267,53 @@ void main() {
     hv = mix(hv, clamp(dH, 0.0, 3.0), clamp(dA * 1.2, 0.0, 1.0));
   }
 
-  // ---------- supernova remnant: fingers of gas pointing away from the star inside a ragged shell, marched front to back ----------
+  // ---------- supernova remnant: a cage of bright filaments on two ragged shells around a soft glow, marched front to back ----------
   if (uSN.w > 0.002) {
     vec2 q = (sc - uSN.xy) * m / uSN.z;
     q = vec2(q.x * 0.9 + q.y * 0.44, (q.y * 0.9 - q.x * 0.44) / 0.84);
     float b2 = dot(q, q);
-    if (b2 < 2.2) {
+    if (b2 < 1.9) {
       // the blast has cleared the gas around it
-      a *= 1.0 - uSN.w * 0.55 * (1.0 - smoothstep(0.4, 2.2, b2));
-      float zmax = sqrt(2.2 - b2);
+      a *= 1.0 - uSN.w * 0.66 * (1.0 - smoothstep(0.3, 1.9, b2));
+      float zmax = sqrt(1.9 - b2);
       float cr = cos(uSNo.x);
       float sr = sin(uSNo.x);
       mat2 rot = mat2(cr, -sr, sr, cr);
       float jit = bayer(px + vec2(1.0, 3.0));
-      float acc = 0.0;
-      float hAcc = 0.0;
-      for (int j = 0; j < 12; j++) {
-        vec3 p = vec3(q, ((float(j) + jit) / 6.0 - 1.0) * zmax);
+      float web = 0.0;
+      float glow = 0.0;
+      float hW = 0.0;
+      for (int j = 0; j < 18; j++) {
+        vec3 p = vec3(q, ((float(j) + jit) / 9.0 - 1.0) * zmax);
         float r = length(p);
         p.xz = rot * p.xz;
         vec3 dir = p / max(r, 0.001);
-        float rr = r / (0.7 + 0.55 * n3(dir * 1.6 + 40.0));
-        float fing = ridge(n3(dir * 3.6 + 7.0));
-        float fine = ridge(n3(dir * 8.5 + 31.0));
-        float shell = exp(-(rr - 0.9) * (rr - 0.9) / 0.016);
-        float rays = smoothstep(0.06, 0.45, rr) * (1.0 - smoothstep(0.72, 1.0, rr));
-        float dens = shell * (0.08 + 1.5 * fing * fing + 0.5 * fine) + rays * (1.3 * fine * fine + 0.3 * fing) * (0.4 + rr);
-        acc += dens;
-        hAcc += dens * mix(3.0 - 1.4 * smoothstep(0.1, 0.8, rr), 0.1 + 0.9 * fine, smoothstep(0.7, 0.9, rr));
+        // the shells are ragged: further out in some directions than in others
+        float rr = r / (0.72 + 0.56 * n3(dir * 1.7 + 40.0));
+        float loops = thin(n3(dir * 2.6 + 7.0));
+        float fine = thin(n3(dir * 5.8 + 31.0));
+        float inner = thin(n3(dir * 3.6 + 63.0));
+        float s1 = exp(-(rr - 0.92) * (rr - 0.92) / 0.011);
+        float s2 = exp(-(rr - 0.56) * (rr - 0.56) / 0.018);
+        float d = s1 * (0.02 + 1.7 * loops + 0.35 * fine) + s2 * (1.1 * inner + 0.2 * fine);
+        web += d;
+        // rose where the filaments are far out, gold further in
+        hW += d * (2.0 + smoothstep(0.35, 0.6, n3(dir * 2.1 + 90.0)) * s1 / (s1 + s2 + 0.001) + s2 / (s1 + s2 + 0.001));
+        glow += exp(-rr * rr * 3.2) * (0.45 + 0.8 * n3(p * 2.2 + 11.0));
       }
-      // squeezed at the top end so the brightest filaments keep their shape instead of burning out
-      float sE = ((1.0 - exp(-acc * zmax * 0.1)) * 0.78 + exp(-b2 / 0.0012) + 0.22 * exp(-b2 / 0.03)) * uSN.w;
-      hv = mix(hv, clamp(hAcc / max(acc, 0.001), 0.0, 3.0), clamp(sE / (a + sE + 0.001) * 1.4, 0.0, 1.0));
+      float dz = zmax / 9.0;
+      float eW = (1.0 - exp(-web * dz * 4.6)) * 0.9;
+      float eG = glow * dz * 0.55;
+      float sE = (eW + eG + exp(-b2 / 0.0012) + 0.2 * exp(-b2 / 0.02)) * uSN.w;
+      // warm filaments in front of a teal glow: a pixel takes one or the other, never a blend of the two
+      float hS = eW > (eW + eG) * bayer(px + vec2(3.0, 0.0)) ? clamp(hW / max(web, 0.001), 2.0, 3.0) : 0.2;
+      if (sE / (a + sE + 0.001) * 1.5 > bayer(px + vec2(1.0, 2.0))) hv = hS;
       a += sE;
     }
   }
 
-  a = a * (1.0 - 0.82 * dust) + dust * 0.05 * env;
+  // the dust only catches light where there is gas to light it; out in open space it is as dark as the rest
+  a = a * (1.0 - 0.82 * dust) + dust * 0.05 * env * min(uNeb.y * 1.5, 1.0);
 
   // a shooting star every few seconds
   float sT = mod(t, 6.5) / 0.9;
@@ -353,6 +346,10 @@ const smooth = (a: number, b: number, x: number) => {
   const k = Math.max(0, Math.min(1, (x - a) / (b - a)))
   return k * k * (3 - 2 * k)
 }
+
+// how bright the faint cloud around each set piece is, next to 1.15 for the cover
+const BH_GAS = 0.5
+const SN_GAS = 0.4
 
 export function Field() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -424,6 +421,7 @@ export function Field() {
     const uCam = U('uCam')
     const uPtr = U('uPtr')
     const uNeb = U('uNeb')
+    const uAt = U('uAt')
     const uCol = U('uCol')
     const uSpan = U('uSpan')
     const uBH = U('uBH')
@@ -484,27 +482,46 @@ export function Field() {
       const max = document.documentElement.scrollHeight - vh
       const left = max > 0 ? (max - y) / vh : 1
       // at the very end of the page the clouds gather again
-      const f = smooth(0, 1, 1 - left / 0.9)
+      const f = smooth(0, 1, 1 - left / 0.62)
       const e = h * h * (3 - 2 * h) * (1 - f)
 
-      // the two windows: where they are on screen, and how close to the middle
-      let near = 0
+      // the two windows: where they are on screen, and how much of their own cloud is showing
       const place = (el: HTMLElement | null) => {
         if (!el) return null
         const r = el.getBoundingClientRect()
         const k = (r.top + r.height / 2 - vh / 2) / vh
         if (Math.abs(k) > 2.6) return null
-        near = Math.max(near, 1 - smooth(0.25, 1.1, Math.abs(k)))
-        return { k, vis: 1 - smooth(1.7, 2.6, Math.abs(k)), x: (r.left + r.width / 2) / vw }
+        return { k, vis: 1 - smooth(1.7, 2.6, Math.abs(k)), lit: 1 - smooth(0.45, 1.35, Math.abs(k)), x: (r.left + r.width / 2) / vw }
       }
       const bh = place(hole)
       const sn = place(nova)
 
+      // Most of the page is open space. The gas is gathered in one place at a time: around the cover at the
+      // top, a fainter cloud around the black hole or the remnant while its window is on screen, and around
+      // the cover's place again at the very end.
+      const wide = vw > vh
+      let ax = (wide ? 0.62 : 0.5) + (ptr.x - 0.5) * 0.04
+      let ay = (wide ? 0.46 : 0.38) + (ptr.y - 0.5) * 0.04
+      let spread = 0.72 + e * 1.6
+      let gain = 1.15 * Math.pow(1 - e, 1.5) * (1 - 0.25 * f)
+      let core = 0.5 * (1 - e)
+      let depth = e
+      const own = bh && bh.lit > 0 ? bh : sn && sn.lit > 0 ? sn : null
+      if (own && own.lit * (own === bh ? BH_GAS : SN_GAS) > gain) {
+        ax = own.x
+        ay = 0.5 + own.k * 0.62
+        spread = 0.56
+        gain = own.lit * (own === bh ? BH_GAS : SN_GAS)
+        core = 0
+        depth = 0.3 + 0.55 * (1 - smooth(-1, 1, own.k))
+      }
+
       gl.uniform2f(uRes, W, H)
       gl.uniform1f(uT, t)
-      gl.uniform3f(uCam, e, f, y / vh)
+      gl.uniform3f(uCam, depth, f, y / vh)
       gl.uniform2f(uPtr, ptr.x, ptr.y)
-      gl.uniform4f(uNeb, 0.72 + e * 1.6, 1.15 * (1 - e * 0.68) + near * 0.14 * e, 0.5 * (1 - e), e * 0.4)
+      gl.uniform2f(uAt, ax, ay)
+      gl.uniform3f(uNeb, spread, gain, core)
       if (main) {
         const r = main.getBoundingClientRect()
         const narrow = vw < 768

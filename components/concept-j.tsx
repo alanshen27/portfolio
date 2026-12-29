@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   AWARDS,
   EMAIL,
@@ -22,18 +22,19 @@ import { PORTFOLIO_WORKS } from '@/app/music-technology/works'
 import { Field, RAMP_HEX, bayer, cellSize } from './concept-j-field'
 
 /**
- * Preview-only concept J: the page sits inside one dithered scene of gas
- * (see concept-j-field). Scrolling flies through it. Near the top and bottom
- * of the screen pictures are drawn in the same pixels and colours as the gas;
- * toward the middle the real picture comes through, pixel by pixel.
+ * Preview-only concept J: open space, with gas gathered in a few places (see
+ * concept-j-field). Near the top and bottom of the screen pictures are drawn in
+ * the pixels and colours of that gas; toward the middle the real picture comes
+ * through, one pixel at a time. Each section has a layout of its own.
  */
 
 const BG = '#0A0807'
 const FG = '#EDE3D6'
+const SOFT = '#D2C8BC'
 const DIM = '#A2968A'
 const HOT = '#F08A3C'
 const LINE = '#ffffff17'
-const disp = 'font-[family-name:var(--font-unbounded)] font-light'
+const disp = 'font-[family-name:var(--font-doto)] font-black'
 const label = 'text-[11px] uppercase tracking-[0.16em]'
 
 /* ---------------- pictures that come out of the gas ---------------- */
@@ -53,6 +54,11 @@ const RAMPS = RAMP_HEX.map((r) => r.map((h) => (0xff000000 | (parseInt(h.slice(4
 const NEAR = 0.34
 const FAR = 0.5
 const focus = (k: number) => 1 - smooth(NEAR, FAR, Math.abs(k))
+
+// what a ghost's canvas can be showing besides a mix: nothing drawn yet, every pixel, or none
+const UNDRAWN = -1
+const ALL = 0
+const NONE = 1
 
 type Ghost = {
   w: number
@@ -88,7 +94,7 @@ function ghostOf(canvas: HTMLCanvasElement, w: number, h: number, cell: number, 
   if (!scratch || !ctx) return null
   scratch.imageSmoothingQuality = 'high'
   const out = ctx.createImageData(gw, gh)
-  return { w: gw, h: gh, full: new Uint32Array(gw * gh), out, buf: new Uint32Array(out.data.buffer), ctx, scratch, ramp, px, py, drawn: -1 }
+  return { w: gw, h: gh, full: new Uint32Array(gw * gh), out, buf: new Uint32Array(out.data.buffer), ctx, scratch, ramp, px, py, drawn: UNDRAWN }
 }
 
 /**
@@ -127,33 +133,45 @@ function sample(g: Ghost, from: CanvasImageSource, nw: number, nh: number) {
       if (l < 4 && lv - l > B4[(x & 3) + ((y & 3) << 2)]) l++
       full[y * gw + x] = RAMPS[ri][l]
     }
-  g.drawn = -1
+  g.drawn = UNDRAWN
 }
 
 /**
- * Lets the real picture through its ghost: none of it near the top and bottom
- * of the screen, all of it in the middle, and in between one pixel at a time in
- * dither order, so a picture comes out of the gas without ever fading.
+ * Draws as much of a ghost as should be covering its picture. Near the top and
+ * bottom of the screen all of it; in the middle none, so the picture is seen;
+ * in between it goes one pixel at a time in dither order, so a picture comes
+ * out of the gas without ever fading.
+ *
+ * `cap` holds the picture back however near the middle it is. `arrive` is how
+ * much of the ghost itself is there yet: the pixels still to come are left
+ * clear, for whatever lies underneath to show through.
  */
-function clearGhost(g: Ghost, top: number, height: number, vh: number, force: number) {
-  const at = (y: number) => Math.max(force, focus((top + ((y + 0.5) / g.h) * height) / vh - 0.5))
+function drawGhost(g: Ghost, top: number, height: number, vh: number, force: number, cap = 1, arrive = 1) {
+  const at = (y: number) => Math.min(cap, Math.max(force, focus((top + ((y + 0.5) / g.h) * height) / vh - 0.5)))
   const a = at(0)
   const b = at(g.h - 1)
-  const most = top < vh / 2 && top + height > vh / 2 ? 1 : Math.max(a, b)
-  const key = most <= 0 ? 0 : Math.min(a, b) >= 1 ? 1 : 2 + (Math.round(top * 2) + 1e6) * 65 + Math.round(force * 64)
+  const most = top < vh / 2 && top + height > vh / 2 ? Math.min(cap, 1) : Math.max(a, b)
+  const here = Math.round(arrive * 64)
+  let key: number
+  if (here <= 0) key = NONE
+  else if (here >= 64 && most <= 0) key = ALL
+  else if (here >= 64 && Math.min(a, b) >= 1) key = NONE
+  else key = 2 + (((Math.round(top * 2) + 1e6) * 65 + Math.round(force * 64)) * 65 + Math.round(cap * 64)) * 65 + here
   if (key === g.drawn) return
   g.drawn = key
   const { w, h, full, buf } = g
-  for (let y = 0; y < h; y++) {
-    const f = key < 2 ? key : at(y)
-    const row = y * w
-    if (f <= 0) buf.set(full.subarray(row, row + w), row)
-    else if (f >= 1) buf.fill(0, row, row + w)
-    else {
+  if (key === NONE) buf.fill(0)
+  else if (key === ALL) buf.set(full)
+  else
+    for (let y = 0; y < h; y++) {
+      const f = at(y)
+      const row = y * w
       const by = (y & 7) << 3
-      for (let x = 0; x < w; x++) buf[row + x] = B8[by + (x & 7)] < f ? 0 : full[row + x]
+      for (let x = 0; x < w; x++) {
+        const th = B8[by + (x & 7)]
+        buf[row + x] = th >= arrive || th < f ? 0 : full[row + x]
+      }
     }
-  }
   g.ctx.putImageData(g.out, 0, 0)
 }
 
@@ -163,6 +181,7 @@ type PaneProps = {
   alt: string
   /** which gas colour the colourless parts take: 0 teal, 1 violet, 2 magenta, 3 gold */
   ramp?: number
+  /** width / height; leave out for a pane that takes its size from the layout */
   ratio?: string
   /** a silent loop that plays while the pane is in focus */
   loop?: string
@@ -172,13 +191,18 @@ type PaneProps = {
   at?: [number, number]
   sizes?: string
   className?: string
+  /** a caption set into the corner of the picture on wider screens */
+  tag?: ReactNode
+  /** which picture of the projects stage this is, counted from the back */
+  layer?: number
 }
 
-function Pane({ src, alt, ramp = 1, ratio = '16 / 10', loop, video, at = [0.5, 0.5], sizes = '(max-width: 1024px) 100vw, 42rem', className = '' }: PaneProps) {
+function Pane({ src, alt, ramp = 1, ratio, loop, video, at = [0.5, 0.5], sizes = '(max-width: 1024px) 100vw, 42rem', className = '', tag, layer }: PaneProps) {
   const box = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLCanvasElement>(null)
   const [ax, ay] = at
-  const at2 = { objectPosition: `${ax * 100}% ${ay * 100}%` }
+  const crop = { objectPosition: `${ax * 100}% ${ay * 100}%` }
+  const stacked = layer !== undefined
   useEffect(() => {
     const el = box.current!
     const cv = ghost.current!
@@ -216,18 +240,30 @@ function Pane({ src, alt, ramp = 1, ratio = '16 / 10', loop, video, at = [0.5, 0
     }
   }, [src, ramp, ax, ay])
   return (
-    <div ref={box} data-pane className={`j-pane relative ${className}`} style={{ aspectRatio: ratio }}>
+    <div
+      ref={box}
+      data-pane
+      data-layer={layer}
+      data-gone={stacked && layer > 0 ? '' : undefined}
+      className={`j-pane ${stacked ? 'j-layer absolute inset-0' : 'relative'} ${ratio ? 'aspect-[var(--ar)]' : ''} ${className}`}
+      style={ratio ? ({ '--ar': ratio } as CSSProperties) : undefined}
+    >
       <div className="j-tilt absolute inset-0">
         <div className="j-real">
           {video ? (
-            <video controls preload="none" playsInline src={video} poster={src} aria-label={alt} className="h-full w-full bg-black object-cover" style={at2} />
+            <video controls preload="none" playsInline src={video} poster={src} aria-label={alt} className="h-full w-full bg-black object-cover" style={crop} />
           ) : loop ? (
-            <video data-loop muted loop playsInline preload="none" src={loop} poster={src} aria-label={alt} className="h-full w-full object-cover" style={at2} />
+            <video data-loop muted loop playsInline preload="none" src={loop} poster={src} aria-label={alt} className="h-full w-full object-cover" style={crop} />
           ) : (
-            <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" style={at2} />
+            <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" style={crop} />
           )}
         </div>
         <canvas ref={ghost} aria-hidden className="j-ghost" />
+        {tag && (
+          <span className={`${label} absolute bottom-0 left-0 hidden max-w-[88%] rounded-tr-md px-3 py-2 md:block`} style={{ background: BG, color: DIM }}>
+            {tag}
+          </span>
+        )}
       </div>
     </div>
   )
@@ -274,13 +310,19 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; line: string
 ]
 const REST = PROJECTS.filter((p) => !WORK.some((w) => w.id === p.id))
 
-const TILES: { src: string; loop?: string; cap: string; ramp: number }[] = [
-  { src: '/media/loops/driver.jpg', loop: '/media/vex/driver.mp4', cap: 'driver control, VEX team 15520X', ramp: 3 },
-  { src: '/media/loops/reel.jpg', loop: '/media/swim/reel.mp4', cap: 'training in China', ramp: 0 },
-  { src: '/media/vex/worlds-team.jpeg', cap: 'at Worlds', ramp: 1 },
-  { src: '/media/loops/freestyle.jpg', loop: '/media/loops/freestyle.mp4', cap: 'race day', ramp: 0 },
-  { src: '/media/tech/check-in.jpg', loop: '/media/tech/check-in.mp4', cap: 'arriving with the team', ramp: 2 },
-  { src: '/media/swim/lake-medals.webp', cap: 'after the 2026 MLS open water relay', ramp: 3 },
+// the bio's own first sentence is set large; nothing is reworded
+const BIO_CUT = HOME_BIO.indexOf('. ') + 1
+const BIO_LEAD = HOME_BIO.slice(0, BIO_CUT)
+const BIO_REST = HOME_BIO.slice(BIO_CUT + 1)
+
+// one large tile, one that takes the height of the row beside it, and four small ones
+const TILES: { src: string; loop?: string; cap: string; ramp: number; cell: string; pane: string; ratio: string }[] = [
+  { src: '/media/loops/driver.jpg', loop: '/media/vex/driver.mp4', cap: 'driver control, VEX team 15520X', ramp: 3, cell: 'col-span-2 md:col-span-7', pane: '', ratio: '16 / 10' },
+  { src: '/media/loops/reel.jpg', loop: '/media/swim/reel.mp4', cap: 'training in China', ramp: 0, cell: 'col-span-2 md:col-span-5', pane: 'md:aspect-auto md:flex-1', ratio: '16 / 10' },
+  { src: '/media/vex/worlds-team.jpeg', cap: 'at Worlds', ramp: 1, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
+  { src: '/media/loops/freestyle.jpg', loop: '/media/loops/freestyle.mp4', cap: 'race day', ramp: 0, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
+  { src: '/media/tech/check-in.jpg', loop: '/media/tech/check-in.mp4', cap: 'arriving with the team', ramp: 2, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
+  { src: '/media/swim/lake-medals.webp', cap: 'after the 2026 MLS open water relay', ramp: 3, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
 ]
 const PERFORMANCES = PORTFOLIO_WORKS.filter((w) => w.video)
 
@@ -294,22 +336,30 @@ const SECTIONS: [string, string][] = [
   ['contact', 'contact'],
 ]
 
-function Section({ id, open, children }: { id: string; open?: boolean; children: ReactNode }) {
+function Head({ id }: { id: string }) {
   const idx = SECTIONS.findIndex(([s]) => s === id)
   return (
+    <div data-rv>
+      <p className={label} style={{ color: HOT }}>
+        0{idx + 1} / 0{SECTIONS.length}
+      </p>
+      <h2 className={`${disp} mt-3 text-[clamp(2.2rem,5vw,4.4rem)] leading-none capitalize`}>{SECTIONS[idx][1]}</h2>
+    </div>
+  )
+}
+
+function Section({ id, open, children }: { id: string; open?: boolean; children: ReactNode }) {
+  return (
     <section id={id} data-sec data-dim={open ? undefined : ''} className="scroll-mt-10 py-20 md:py-28">
-      <div data-rv className="mb-12">
-        <p className={label} style={{ color: HOT }}>
-          0{idx + 1} / 0{SECTIONS.length}
-        </p>
-        <h2 className={`${disp} mt-3 text-[clamp(2rem,4.8vw,4.2rem)] leading-none tracking-[-0.045em] capitalize`}>{SECTIONS[idx][1]}</h2>
+      <div className="mb-12">
+        <Head id={id} />
       </div>
       {children}
     </section>
   )
 }
 
-/** An open stretch of page where the scene behind shows through. */
+/** An open stretch of page for one of the two set pieces in the sky behind. */
 function Window({ scene, children }: { scene: 'blackhole' | 'remnant'; children: ReactNode }) {
   return (
     <div data-scene={scene} className="relative flex h-[78vh] items-end md:h-[96vh]">
@@ -329,6 +379,7 @@ export function ConceptJ() {
   useEffect(() => {
     const el = root.current!
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.classList.add('j-js')
     const secs = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)), { rootMargin: '-40% 0px -55% 0px' })
     el.querySelectorAll('[data-sec]').forEach((s) => secs.observe(s))
     const rv = new IntersectionObserver(
@@ -343,9 +394,9 @@ export function ConceptJ() {
     )
     el.querySelectorAll('[data-rv]').forEach((s) => rv.observe(s))
 
-    // every picture: where it is on the screen decides how much of it has come out of the gas, and how it leans
     const panes = Array.from(el.querySelectorAll<HTMLElement>('[data-pane]')).map((node) => ({
       node,
+      layer: node.dataset.layer === undefined ? -1 : Number(node.dataset.layer),
       video: node.querySelector<HTMLVideoElement>('video'),
       loop: node.querySelector<HTMLVideoElement>('video[data-loop]'),
       shown: -1,
@@ -354,12 +405,22 @@ export function ConceptJ() {
       hover: 0,
       live: false,
       set: NaN,
+      state: node.hasAttribute('data-gone') ? 'gone' : '',
     }))
-    const byNode = new Map(panes.map((p) => [p.node as Element, p]))
+    type P = (typeof panes)[number]
+    // pictures on their own in the page, and the ones stacked in the projects stage
+    const free = panes.filter((p) => p.layer < 0)
+    const layers = panes.filter((p) => p.layer >= 0).sort((a, b) => a.layer - b.layer)
+    const stage = el.querySelector<HTMLElement>('[data-stage]')
+    const steps = Array.from(el.querySelectorAll<HTMLElement>('[data-step]'))
+    let stepOn = -1
+    let stageLean = NaN
+
+    const byNode = new Map(free.map((p) => [p.node as Element, p]))
     const near = new IntersectionObserver((es) => es.forEach((e) => (byNode.get(e.target)!.on = e.isIntersecting)), { rootMargin: '30% 0px' })
     const enter = (e: Event) => (byNode.get(e.currentTarget as Element)!.over = true)
     const leave = (e: Event) => (byNode.get(e.currentTarget as Element)!.over = false)
-    panes.forEach((p) => {
+    free.forEach((p) => {
       near.observe(p.node)
       p.node.addEventListener('pointerenter', enter)
       p.node.addEventListener('pointerleave', leave)
@@ -372,18 +433,39 @@ export function ConceptJ() {
     }
     let raf = 0
     let frame = 0
+    // a video keeps moving under its ghost, so the ghost is redrawn from the frame that is showing
+    const follow = (p: P, g: Ghost) => {
+      const v = p.video
+      if (v && g.drawn !== NONE && frame % 3 === 0 && v.readyState >= 2 && v.videoWidth && v.currentTime !== p.shown) {
+        p.shown = v.currentTime
+        sample(g, v, v.videoWidth, v.videoHeight)
+      }
+    }
+    // f is how much of the picture is showing: it can be clicked once most of it is, and its loop runs
+    const settle = (p: P, f: number) => {
+      if (f > 0.5 !== p.live) {
+        p.live = !p.live
+        p.node.toggleAttribute('data-live', p.live)
+      }
+      if (p.loop && !reduce) {
+        if (f > 0.4 && p.loop.paused) p.loop.play().catch(() => {})
+        else if (f < 0.1 && !p.loop.paused) p.loop.pause()
+      }
+    }
     const tick = () => {
       raf = requestAnimationFrame(tick)
       frame++
       const vh = window.innerHeight
-      const seen = panes.filter((p) => p.on)
-      const rects = seen.map((p) => p.node.getBoundingClientRect())
       ptr.x += (ptr.tx - ptr.x) * 0.06
       ptr.y += (ptr.ty - ptr.y) * 0.06
       if (!reduce) {
         el.style.setProperty('--tx', `${((ptr.x - 0.5) * 7).toFixed(2)}deg`)
         el.style.setProperty('--ty', `${((0.5 - ptr.y) * 5).toFixed(2)}deg`)
       }
+
+      // every picture on its own: where it is on the screen decides how much of it has come out of the gas, and how it leans
+      const seen = free.filter((p) => p.on)
+      const rects = seen.map((p) => p.node.getBoundingClientRect())
       seen.forEach((p, i) => {
         const r = rects[i]
         const k = clamp((r.top + r.height / 2 - vh / 2) / vh, -1, 1)
@@ -393,29 +475,74 @@ export function ConceptJ() {
         const force = reduce ? 1 : p.hover
         const g = GHOSTS.get(p.node)
         if (g) {
-          // a video keeps moving under its ghost, so the ghost is redrawn from the frame that is showing
-          const v = p.video
-          if (v && g.drawn !== 1 && frame % 3 === 0 && v.readyState >= 2 && v.videoWidth && v.currentTime !== p.shown) {
-            p.shown = v.currentTime
-            sample(g, v, v.videoWidth, v.videoHeight)
-          }
-          clearGhost(g, r.top, r.height, vh, force)
+          follow(p, g)
+          drawGhost(g, r.top, r.height, vh, force)
         }
-        const f = Math.max(force, focus(k))
         const lean = reduce ? 0 : Math.round(k * 400)
         if (lean !== p.set) {
           p.set = lean
           p.node.style.setProperty('--k', (lean / 400).toFixed(3))
         }
-        if (f > 0.5 !== p.live) {
-          p.live = !p.live
-          p.node.toggleAttribute('data-live', p.live)
-        }
-        if (p.loop && !reduce) {
-          if (f > 0.4 && p.loop.paused) p.loop.play().catch(() => {})
-          else if (f < 0.1 && !p.loop.paused) p.loop.pause()
-        }
+        settle(p, Math.max(force, focus(k)))
       })
+
+      // the projects stage: one frame that stays put while the words for each project pass beside it
+      const sr = stage && steps.length ? stage.getBoundingClientRect() : null
+      if (sr && sr.width && sr.bottom > -vh * 0.4 && sr.top < vh * 1.4) {
+        const k = clamp((sr.top + sr.height / 2 - vh / 2) / vh, -1, 1)
+        const lean = reduce ? 0 : Math.round(k * 400)
+        if (lean !== stageLean) {
+          stageLean = lean
+          stage!.style.setProperty('--k', (lean / 400).toFixed(3))
+        }
+        // which project's words are in the middle of the screen, as a number that runs smoothly from one to the next
+        const mids = steps.map((s) => {
+          const r = s.getBoundingClientRect()
+          return r.top + r.height / 2
+        })
+        const n = Math.min(layers.length, mids.length)
+        let s = n - 1
+        if (vh / 2 <= mids[0]) s = 0
+        else
+          for (let i = 0; i < n - 1; i++)
+            if (vh / 2 < mids[i + 1]) {
+              s = i + (vh / 2 - mids[i]) / (mids[i + 1] - mids[i])
+              break
+            }
+        const on = Math.round(s)
+        if (on !== stepOn) {
+          stepOn = on
+          steps.forEach((st, i) => st.toggleAttribute('data-on', i === on))
+        }
+        // The change from one picture to the next takes the middle of the way between their words, in three parts:
+        // the picture goes back to gas pixels, the next one's pixels take their place, and the next picture comes through.
+        const turn = (i: number) => clamp((s - i - 0.3) / 0.4, 0, 1)
+        layers.forEach((p, i) => {
+          if (i >= n) return
+          const tin = i === 0 ? 1 : turn(i - 1)
+          const tout = i === n - 1 ? 0 : turn(i)
+          let arrive = i === 0 ? 1 : smooth(0.3, 0.7, tin)
+          let cap = Math.min(i === 0 ? 1 : smooth(0.7, 1, tin), 1 - smooth(0, 0.3, tout))
+          let covered = i < n - 1 && smooth(0.3, 0.7, tout) >= 1
+          if (reduce) {
+            arrive = tin >= 0.5 ? 1 : 0
+            cap = 1
+            covered = i < n - 1 && tout >= 0.5
+          }
+          const state = arrive <= 0 || covered ? 'gone' : arrive < 1 ? 'away' : ''
+          if (state !== p.state) {
+            p.state = state
+            p.node.toggleAttribute('data-gone', state === 'gone')
+            p.node.toggleAttribute('data-away', state === 'away')
+          }
+          const g = GHOSTS.get(p.node)
+          if (g && state !== 'gone') {
+            follow(p, g)
+            drawGhost(g, sr.top, sr.height, vh, reduce ? 1 : 0, cap, arrive)
+          }
+          settle(p, state ? 0 : Math.min(cap, reduce ? 1 : focus(k)))
+        })
+      }
     }
     raf = requestAnimationFrame(tick)
     const vis = () => {
@@ -425,13 +552,14 @@ export function ConceptJ() {
     window.addEventListener('pointermove', move)
     document.addEventListener('visibilitychange', vis)
     return () => {
+      el.classList.remove('j-js')
       secs.disconnect()
       rv.disconnect()
       near.disconnect()
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', move)
       document.removeEventListener('visibilitychange', vis)
-      panes.forEach((p) => {
+      free.forEach((p) => {
         p.node.removeEventListener('pointerenter', enter)
         p.node.removeEventListener('pointerleave', leave)
       })
@@ -439,10 +567,10 @@ export function ConceptJ() {
   }, [])
 
   return (
-    <div ref={root} className="relative overflow-x-clip font-[family-name:var(--font-hanken)] text-[15px] leading-relaxed" style={{ background: BG, color: FG }}>
+    <div ref={root} className="relative overflow-x-clip font-[family-name:var(--font-isans)] text-[15px] leading-relaxed" style={{ background: BG, color: FG }}>
       <style>{`
-        [data-rv] { opacity: 0; transform: translateY(14px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1) }
-        [data-rv].j-on { opacity: 1; transform: none }
+        .j-js [data-rv] { opacity: 0; transform: translateY(14px) }
+        .j-js [data-rv].j-on { opacity: 1; transform: none; transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1) }
         .j-link { border-bottom: 1px solid ${LINE}; transition: color .2s, border-color .2s }
         .j-link:hover { color: ${HOT}; border-color: ${HOT} }
         .j-tilt { transform: perspective(1100px) rotateX(calc(var(--k, 0) * 9deg + var(--ty, 0deg))) rotateY(var(--tx, 0deg)); will-change: transform; overflow: hidden; isolation: isolate; border-radius: 8px; background: ${BG} }
@@ -450,8 +578,17 @@ export function ConceptJ() {
         .j-ghost { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none }
         .j-real { position: absolute; inset: 0; pointer-events: none }
         .j-pane[data-live] .j-real { pointer-events: auto }
+        /* the pictures of the projects stage share its one frame */
+        .j-layer .j-tilt { transform: none; will-change: auto; overflow: visible; isolation: auto; border-radius: 0; background: none }
+        .j-layer .j-tilt::after { content: none }
+        .j-layer[data-gone] { visibility: hidden }
+        .j-layer[data-away] .j-real { visibility: hidden }
+        @media (min-width: 1024px) {
+          .j-js [data-step] { opacity: .4; transition: opacity .45s }
+          .j-js [data-step][data-on] { opacity: 1 }
+        }
         @media (prefers-reduced-motion: reduce) {
-          [data-rv] { opacity: 1; transform: none; transition: none }
+          .j-js [data-rv] { opacity: 1; transform: none; transition: none }
           .j-tilt { transform: none }
           .j-ghost { display: none }
         }
@@ -460,7 +597,7 @@ export function ConceptJ() {
 
       {/* nav */}
       <nav aria-label="Sections" className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-6 px-6 pt-5 pb-9 md:px-10" style={{ background: `linear-gradient(${BG}f2, ${BG}c4 55%, ${BG}00)` }}>
-        <a href="#top-j" className={`${disp} text-[13px] tracking-[-0.01em]`}>
+        <a href="#top-j" className={`${disp} text-[16px] leading-none`}>
           Alan Shen
         </a>
         <ul className={`hidden gap-7 md:flex ${label}`}>
@@ -476,7 +613,7 @@ export function ConceptJ() {
 
       {/* ============ cover ============ */}
       <header id="top-j" className="relative z-10 flex h-[100svh] flex-col justify-end p-6 md:p-10">
-        <h1 className={`${disp} text-[clamp(2.7rem,7.6vw,7.2rem)] leading-[0.95] tracking-[-0.05em]`}>Alan Shen</h1>
+        <h1 className={`${disp} text-[clamp(3rem,9vw,8.4rem)] leading-[0.9] tracking-[-0.02em]`}>Alan Shen</h1>
         <p className="mt-6 max-w-[44ch] text-[clamp(1.02rem,1.4vw,1.3rem)] leading-snug">{HOME_INTRO}</p>
         <p className={`${label} mt-6`} style={{ color: DIM }}>
           Rolle, Switzerland · IB Diploma, Institut Le Rosey · scroll ↓
@@ -484,13 +621,18 @@ export function ConceptJ() {
       </header>
 
       <main className="relative z-10 mx-auto max-w-[72rem] px-6 md:px-10">
-        {/* ============ bio ============ */}
+        {/* ============ bio: a large opening line, the facts beside it, and a row of readouts ============ */}
         <Section id="bio">
-          <div className="grid gap-10 lg:grid-cols-12">
-            <p data-rv className="text-[16px] leading-[1.75] lg:col-span-7">
-              {HOME_BIO}
-            </p>
-            <dl data-rv className="lg:col-span-5">
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <p data-rv className="text-[clamp(1.3rem,2.1vw,1.85rem)] leading-[1.25] tracking-[-0.01em]">
+                {BIO_LEAD}
+              </p>
+              <p data-rv className="mt-8 text-[15px] leading-[1.75] sm:columns-2 sm:gap-10" style={{ color: SOFT }}>
+                {BIO_REST}
+              </p>
+            </div>
+            <dl data-rv className="lg:col-span-4 lg:col-start-9">
               {FACTS.map((f) => (
                 <div key={f.label} className="grid grid-cols-[6.5rem_1fr] gap-3 border-b py-2.5 text-[13px] first:border-t" style={{ borderColor: LINE }}>
                   <dt style={{ color: DIM }}>{f.label}</dt>
@@ -499,14 +641,14 @@ export function ConceptJ() {
               ))}
             </dl>
           </div>
-          <dl className="mt-16 grid grid-cols-2 gap-x-6 gap-y-9 md:grid-cols-3">
+          <dl className="mt-16 grid grid-cols-2 border-t border-l md:grid-cols-3 xl:grid-cols-6" style={{ borderColor: LINE }}>
             {HIGHLIGHTS.map((h) => (
-              <Link key={h.label} href={h.href} data-rv className="group block">
-                <dt className={`${disp} ${h.compact ? 'text-[19px]' : 'text-[25px]'} leading-none tracking-[-0.03em] transition-colors group-hover:text-[#F08A3C]`}>{h.value}</dt>
-                <dd className={`${label} mt-3`} style={{ color: HOT }}>
+              <Link key={h.label} href={h.href} data-rv className="group block border-r border-b px-4 py-5" style={{ borderColor: LINE }}>
+                <dt className={`${disp} ${h.compact ? 'text-[17px]' : 'text-[22px]'} flex h-6 items-end leading-none whitespace-nowrap transition-colors group-hover:text-[#F08A3C]`}>{h.value}</dt>
+                <dd className={`${label} mt-4`} style={{ color: HOT }}>
                   {h.label}
                 </dd>
-                <dd className="mt-1 text-[13px] leading-snug" style={{ color: DIM }}>
+                <dd className="mt-1 text-[12px] leading-snug" style={{ color: DIM }}>
                   {h.detail}
                 </dd>
               </Link>
@@ -514,27 +656,28 @@ export function ConceptJ() {
           </dl>
         </Section>
 
-        {/* ============ projects ============ */}
+        {/* ============ projects: one picture frame that stays put while each project's words pass beside it ============ */}
         <Section id="projects">
-          <div className="space-y-24 md:space-y-36">
-            {WORK.map((w, i) => {
-              const p = byId(w.id)
-              return (
-                <article key={w.id} className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-12">
-                  <Pane
-                    src={w.img}
-                    loop={w.loop}
-                    ramp={w.ramp}
-                    ratio={w.loop ? '16 / 9' : '16 / 10'}
-                    at={[0, 0]}
-                    alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`}
-                    className={`lg:col-span-7 ${i % 2 ? 'lg:order-2' : ''}`}
-                  />
-                  <div className="relative z-10 lg:col-span-5">
+          <div className="lg:mx-[calc(50%-50vw+2.5rem)] lg:-mt-[12vh] lg:grid lg:grid-cols-12 lg:gap-x-12">
+            <div className="hidden lg:col-span-7 lg:block">
+              <div className="sticky top-0 flex h-screen items-center">
+                <div data-stage className="j-tilt relative max-h-[66vh] w-full" style={{ aspectRatio: '16 / 10' }}>
+                  {WORK.map((w, i) => (
+                    <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} at={w.loop ? [0.5, 0.5] : [0, 0]} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="space-y-20 lg:col-span-5 lg:space-y-0 lg:py-[20vh]">
+              {WORK.map((w, i) => {
+                const p = byId(w.id)
+                return (
+                  <article key={w.id} data-step className="lg:flex lg:min-h-[60vh] lg:max-w-[34rem] lg:flex-col lg:justify-center">
+                    <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio={w.loop ? '16 / 9' : '16 / 10'} at={w.loop ? [0.5, 0.5] : [0, 0]} alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} className="mb-7 lg:hidden" />
                     <p data-rv className={label} style={{ color: DIM }}>
                       0{i + 1} · {p.timeframe}
                     </p>
-                    <h3 data-rv className={`${disp} mt-2 text-[clamp(1.7rem,2.6vw,2.3rem)] leading-none tracking-[-0.04em]`}>
+                    <h3 data-rv className={`${disp} mt-2 text-[clamp(1.8rem,2.8vw,2.5rem)] leading-none`}>
                       {p.name}
                     </h3>
                     <p data-rv className="mt-5 text-[16px] leading-snug">
@@ -566,24 +709,26 @@ export function ConceptJ() {
                         </a>
                       )}
                     </p>
-                  </div>
-                </article>
-              )
-            })}
+                  </article>
+                )
+              })}
+            </div>
           </div>
-          <p data-rv className={`${label} mt-28 mb-4`} style={{ color: DIM }}>
+          <p data-rv className={`${label} mt-24 mb-4 lg:mt-10`} style={{ color: DIM }}>
             Also built
           </p>
-          <ul>
+          <ul className="lg:grid lg:grid-cols-2 lg:gap-x-12">
             {REST.map((p) => (
               <li key={p.id} data-rv>
-                <Link href={`/work#${p.id}`} className="group grid gap-x-6 gap-y-1 border-b py-3 md:grid-cols-[12rem_1fr_auto]" style={{ borderColor: LINE }}>
-                  <span className="transition-colors group-hover:text-[#F08A3C]">{p.name}</span>
+                <Link href={`/work#${p.id}`} className="group grid h-full grid-cols-[8.5rem_1fr] gap-x-5 border-b py-3" style={{ borderColor: LINE }}>
+                  <span>
+                    <span className="block transition-colors group-hover:text-[#F08A3C]">{p.name}</span>
+                    <span className="block text-[12px]" style={{ color: DIM }}>
+                      {p.timeframe ?? ''}
+                    </span>
+                  </span>
                   <span className="text-[13px]" style={{ color: DIM }}>
                     {p.outcome ?? p.description}
-                  </span>
-                  <span className="text-[12px]" style={{ color: DIM }}>
-                    {p.timeframe ?? ''}
                   </span>
                 </Link>
               </li>
@@ -591,23 +736,26 @@ export function ConceptJ() {
           </ul>
         </Section>
 
-        <Window scene="blackhole">a black hole, bending the gas behind it</Window>
+        <Window scene="blackhole">a black hole, bending the light around it</Window>
 
-        {/* ============ research ============ */}
+        {/* ============ research: the account, then each paper on a card of its own ============ */}
         <Section id="research">
-          <p data-rv className="max-w-[70ch] text-[16px] leading-[1.75]">
+          <p data-rv className="max-w-[66ch] text-[clamp(1.05rem,1.35vw,1.25rem)] leading-[1.6]">
             {NOTES.research[0]}
           </p>
-          <ol className="mt-10">
-            {PUBLICATIONS.map((pub) => (
-              <li key={pub.id} data-rv className="border-b py-4 first:border-t" style={{ borderColor: LINE }}>
-                <div className="flex items-baseline justify-between gap-6">
-                  <span>{pub.title}</span>
-                  <span className={`${label} shrink-0`} style={{ color: HOT }}>
+          <ol className="mt-12 grid border md:grid-cols-3" style={{ borderColor: LINE, background: BG }}>
+            {PUBLICATIONS.map((pub, i) => (
+              <li key={pub.id} data-rv className="flex flex-col border-b p-6 last:border-b-0 md:min-h-[16rem] md:border-r md:border-b-0 md:last:border-r-0" style={{ borderColor: LINE }}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className={`${disp} text-[22px] leading-none`} style={{ color: DIM }}>
+                    0{i + 1}
+                  </span>
+                  <span className={label} style={{ color: HOT }}>
                     {pub.status}
                   </span>
                 </div>
-                <p className="mt-1 text-[13px]" style={{ color: DIM }}>
+                <p className="mt-8 text-[17px] leading-snug">{pub.title}</p>
+                <p className="mt-auto pt-6 text-[12px] leading-relaxed" style={{ color: DIM }}>
                   {pub.authors} · {pub.venue} · {pub.date}
                 </p>
               </li>
@@ -615,17 +763,46 @@ export function ConceptJ() {
           </ol>
         </Section>
 
-        {/* ============ music ============ */}
+        {/* ============ music: a tall photograph, with the releases set beside it like a setlist ============ */}
         <Section id="music">
-          <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-12">
-            <p data-rv className="relative z-10 text-[16px] leading-[1.75] lg:col-span-6">
-              {MUSIC_INTRO}
-            </p>
-            <Pane src="/media/music/violin-stage.png" alt="Alan Shen performing violin on stage" ramp={2} ratio="4 / 3" sizes="(max-width: 1024px) 100vw, 34rem" className="lg:col-span-6" />
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
+            <div className="flex flex-col lg:col-span-7">
+              <p data-rv className="text-[clamp(1.3rem,2.1vw,1.85rem)] leading-[1.25] tracking-[-0.01em]">
+                {MUSIC_INTRO}
+              </p>
+              <ul className="mt-10 lg:mt-auto">
+                {MUSIC_RELEASES.map((r, i) => (
+                  <li key={r.id} data-rv className="grid grid-cols-[1.4rem_4rem_1fr] items-center gap-4 border-b py-4 first:border-t" style={{ borderColor: LINE }}>
+                    <span className={`${disp} text-[17px] leading-none`} style={{ color: DIM }}>
+                      {i + 1}
+                    </span>
+                    <div className="relative aspect-square overflow-hidden rounded-[4px]">
+                      <Image src={r.cover} alt={`${r.title} cover`} fill sizes="64px" className="object-cover" />
+                    </div>
+                    <div className="min-w-0">
+                      <p>{r.title}</p>
+                      <p className="text-[12px]" style={{ color: DIM }}>
+                        {r.type} · {r.artist}
+                        {r.links.map((l) => (
+                          <span key={l.label}>
+                            {' · '}
+                            <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                              {l.label}
+                            </a>
+                          </span>
+                        ))}
+                      </p>
+                      {r.audio && <audio controls preload="none" src={r.audio} className="mt-2 h-8 w-full opacity-70" style={{ colorScheme: 'dark' }} />}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Pane src="/media/music/violin-stage.png" alt="Alan Shen performing violin on stage" ramp={2} at={[0.44, 0.5]} sizes="(max-width: 1024px) 100vw, 30rem" className="aspect-[3/2] lg:col-span-5 lg:aspect-[4/5]" />
           </div>
           <div className="mt-20 grid gap-x-10 gap-y-14 sm:grid-cols-2">
             {PERFORMANCES.map((w, i) => (
-              <figure key={w.id}>
+              <figure key={w.id} className={i % 2 ? 'sm:mt-20' : ''}>
                 <Pane src={w.video!.poster!} video={w.video!.src} alt={w.title} ramp={i % 2 ? 0 : 2} ratio="16 / 9" />
                 <figcaption data-rv className="relative z-10 mt-6">
                   <span className="flex items-baseline justify-between gap-4">
@@ -641,48 +818,25 @@ export function ConceptJ() {
               </figure>
             ))}
           </div>
-          <ul className="mt-14 grid gap-6 sm:grid-cols-2">
-            {MUSIC_RELEASES.map((r) => (
-              <li key={r.id} data-rv className="grid grid-cols-[4.5rem_1fr] gap-4">
-                <div className="relative aspect-square overflow-hidden opacity-90">
-                  <Image src={r.cover} alt={`${r.title} cover`} fill sizes="72px" className="object-cover" />
-                </div>
-                <div className="min-w-0">
-                  <p>{r.title}</p>
-                  <p className="text-[12px]" style={{ color: DIM }}>
-                    {r.type} · {r.artist}
-                    {r.links.map((l) => (
-                      <span key={l.label}>
-                        {' · '}
-                        <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                          {l.label}
-                        </a>
-                      </span>
-                    ))}
-                  </p>
-                  {r.audio && <audio controls preload="none" src={r.audio} className="mt-2 h-8 w-full opacity-70" style={{ colorScheme: 'dark' }} />}
-                </div>
-              </li>
-            ))}
-          </ul>
         </Section>
 
         <Window scene="remnant">what a supernova leaves behind</Window>
 
-        {/* ============ off screen ============ */}
+        {/* ============ off screen: a mosaic of photographs and loops ============ */}
         <Section id="off-screen">
-          <p data-rv className="max-w-[70ch] text-[16px] leading-[1.75]">
-            {SWIM_MEDAL_TOTAL} swimming medals and three-time team MVP. VEX team 15520X at the World Championship. I also practise Sanda, a Chinese
-            martial art.
-          </p>
-          <p data-rv className="mt-4 max-w-[80ch] text-[13px]" style={{ color: DIM }}>
-            {NOTES.competition[0]}
-          </p>
-          <div className="mt-16 grid grid-cols-2 gap-x-8 gap-y-12 md:grid-cols-3">
+          <div className="grid gap-x-12 gap-y-5 lg:grid-cols-12">
+            <p data-rv className="text-[clamp(1.15rem,1.7vw,1.5rem)] leading-[1.35] lg:col-span-6">
+              {SWIM_MEDAL_TOTAL} swimming medals and three-time team MVP. VEX team 15520X at the World Championship. I also practise Sanda, a Chinese martial art.
+            </p>
+            <p data-rv className="text-[13px] lg:col-span-6" style={{ color: DIM }}>
+              {NOTES.competition[0]}
+            </p>
+          </div>
+          <div className="mt-14 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-12 md:gap-4">
             {TILES.map((t) => (
-              <figure key={t.src}>
-                <Pane src={t.src} loop={t.loop} alt={t.cap} ramp={t.ramp} ratio="4 / 3" sizes="(max-width: 768px) 50vw, 22rem" />
-                <figcaption className={`${label} relative z-10 mt-5`} style={{ color: DIM }}>
+              <figure key={t.src} className={`flex flex-col ${t.cell}`}>
+                <Pane src={t.src} loop={t.loop} alt={t.cap} ramp={t.ramp} ratio={t.ratio} tag={t.cap} sizes="(max-width: 768px) 100vw, 40rem" className={t.pane} />
+                <figcaption className={`${label} mt-3 md:hidden`} style={{ color: DIM }}>
                   {t.cap}
                 </figcaption>
               </figure>
@@ -712,34 +866,48 @@ export function ConceptJ() {
           </ol>
         </Section>
 
-        {/* ============ record ============ */}
-        <Section id="record">
-          <ol>
-            {AWARDS.map((a) => (
-              <li key={a.id} data-rv className="grid grid-cols-[1fr_auto] items-baseline gap-6 border-b py-4 first:border-t" style={{ borderColor: LINE }}>
-                <span>
-                  <span className="block">{a.title}</span>
-                  {a.description && (
-                    <span className="mt-1 block text-[13px] leading-snug" style={{ color: DIM }}>
-                      {a.description}
-                    </span>
+        {/* ============ record: the heading stays at the side while the list runs past ============ */}
+        <section id="record" data-sec data-dim="" className="scroll-mt-10 py-20 md:py-28">
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <div className="lg:sticky lg:top-28">
+                <Head id="record" />
+                <Link href="/path" data-rv className={`j-link mt-8 inline-block pb-1 ${label}`}>
+                  Everything, in order
+                </Link>
+              </div>
+            </div>
+            <ol className="lg:col-span-8">
+              {AWARDS.map((a) => (
+                <li key={a.id} data-rv className="grid grid-cols-[1fr_auto] items-center gap-6 border-b py-5 first:border-t" style={{ borderColor: LINE }}>
+                  <div>
+                    {a.date && (
+                      <p className={label} style={{ color: HOT }}>
+                        {a.date}
+                      </p>
+                    )}
+                    <p className="mt-1 text-[16px] leading-snug">{a.title}</p>
+                    {a.description && (
+                      <p className="mt-1 text-[13px] leading-snug" style={{ color: DIM }}>
+                        {a.description}
+                      </p>
+                    )}
+                  </div>
+                  {a.photo && (
+                    <div className="relative h-[4.5rem] w-24 overflow-hidden rounded-[4px]">
+                      <Image src={a.photo} alt="" fill sizes="96px" className="object-cover" />
+                    </div>
                   )}
-                </span>
-                <span className="text-[12px]" style={{ color: DIM }}>
-                  {a.date ?? ''}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <Link href="/path" data-rv className={`j-link mt-8 inline-block pb-1 ${label}`}>
-            Everything, in order
-          </Link>
-        </Section>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
         {/* ============ contact ============ */}
         <Section id="contact" open>
           <a href={`mailto:${EMAIL}`} data-rv className="group block pb-28">
-            <span className={`${disp} block text-[clamp(2.2rem,6.4vw,5.6rem)] leading-none tracking-[-0.05em] transition-colors group-hover:text-[#F08A3C]`}>Say hello.</span>
+            <span className={`${disp} block text-[clamp(2.4rem,7vw,6rem)] leading-none transition-colors group-hover:text-[#F08A3C]`}>Say hello.</span>
             <span className="j-link mt-8 inline-block pb-1 text-[14px]">{EMAIL}</span>
           </a>
         </Section>
