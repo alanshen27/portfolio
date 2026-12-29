@@ -8,7 +8,7 @@ import { PORTFOLIO_WORKS } from '@/app/music-technology/works'
 import { Field, RAMP_HEX, bayer, cellSize } from './concept-j-field'
 
 /**
- * Preview-only concept J: one page that reads as a story. The story is the
+ * The home page: one page that reads as a story. The story is the
  * bio, a sentence at a time: each sentence opens a chapter, held on the screen
  * for a moment while a cloud of gas opens behind it (see concept-j-field) and
  * its words light up, and the chapter shows what the sentence says. Pictures
@@ -721,7 +721,7 @@ export function ConceptJ() {
         </p>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[72rem] px-6 md:px-10">
+      <div className="relative z-10 mx-auto max-w-[72rem] px-6 md:px-10">
         {/* ============ who: the first cloud grows while the first sentence is read, and a photograph comes out of it ============ */}
         <section id="bio" data-sec>
           <Opener sentence={BIO[0]} after="Switzerland," cloud="cover" note={LINES.code} trail={`${GUT} lg:left-[58.7%]`}>
@@ -1030,7 +1030,7 @@ export function ConceptJ() {
             <span className="j-link mt-8 inline-block pb-1 text-[14px]">{EMAIL}</span>
           </a>
         </section>
-      </main>
+      </div>
     </div>
   )
 }
