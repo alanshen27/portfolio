@@ -3,29 +3,18 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import {
-  AWARDS,
-  EMAIL,
-  FACTS,
-  HIGHLIGHTS,
-  HOME_BIO,
-  HOME_INTRO,
-  MUSIC_INTRO,
-  MUSIC_RELEASES,
-  NOTES,
-  PROJECTS,
-  PUBLICATIONS,
-  SWIM_MEDAL_TOTAL,
-  VOLUNTEERING,
-} from '@/app/data'
+import { AWARDS, EMAIL, HOME_BIO, HOME_INTRO, LINES, MUSIC_INTRO, MUSIC_RELEASES, NOTES, PROGRAMME, PROJECTS, PUBLICATIONS, VOLUNTEERING } from '@/app/data'
 import { PORTFOLIO_WORKS } from '@/app/music-technology/works'
 import { Field, RAMP_HEX, bayer, cellSize } from './concept-j-field'
 
 /**
- * Preview-only concept J: open space, with gas gathered in a few places (see
- * concept-j-field). Near the top and bottom of the screen pictures are drawn in
- * the pixels and colours of that gas; toward the middle the real picture comes
- * through, one pixel at a time. Each section has a layout of its own.
+ * Preview-only concept J: one page that reads as a story. The story is the
+ * bio, a sentence at a time: each sentence opens a chapter, held on the screen
+ * for a moment while a cloud of gas opens behind it (see concept-j-field) and
+ * its words light up, and the chapter shows what the sentence says. Pictures
+ * come out of that gas: near the top and bottom of the screen they are drawn
+ * in its pixels and colours, and toward the middle the real picture comes
+ * through, one pixel at a time.
  */
 
 const BG = '#0A0807'
@@ -38,6 +27,7 @@ const HOT = 'var(--j-hot)'
 const LINE = '#ffffff17'
 const disp = 'font-[family-name:var(--font-doto)] font-black'
 const label = 'text-[11px] uppercase tracking-[0.16em]'
+const lede = 'text-[clamp(1.3rem,2.1vw,1.85rem)] leading-[1.25] tracking-[-0.01em]'
 
 /* ---------------- pictures that come out of the gas ---------------- */
 
@@ -128,7 +118,8 @@ function sample(g: Ghost, from: CanvasImageSource, nw: number, nh: number) {
         const c2 = mx - mn
         let hue = mx === r ? ((gr - b) / c2) % 6 : mx === gr ? (b - r) / c2 + 2 : (r - gr) / c2 + 4
         hue = (hue * 60 + 360) % 360
-        ri = hue < 14 || hue >= 295 ? 2 : hue < 72 ? 3 : hue < 205 ? 0 : 1
+        // warm colours go to magenta: the gas has no orange in it
+        ri = hue < 72 || hue >= 295 ? 2 : hue < 190 ? 0 : hue < 250 ? 3 : 1
       }
       const lv = v * 4
       let l = lv | 0
@@ -181,7 +172,7 @@ type PaneProps = {
   /** the still picture; for a video, its poster */
   src: string
   alt: string
-  /** which gas colour the colourless parts take: 0 teal, 1 violet, 2 magenta, 3 gold */
+  /** which gas colour the colourless parts take: 0 teal, 1 violet, 2 magenta, 3 blue */
   ramp?: number
   /** width / height; leave out for a pane that takes its size from the layout */
   ratio?: string
@@ -275,12 +266,23 @@ function Pane({ src, alt, ramp = 1, ratio, loop, video, at = [0.5, 0.5], sizes =
 
 const byId = (id: string) => PROJECTS.find((p) => p.id === id)!
 
-const WORK: { id: string; img: string; loop?: string; ramp: number; line: string; note: string; facts: string[] }[] = [
+// The story is the bio, a sentence at a time. Nothing in it is reworded: a sentence is only cut in two, so its opening can be set large.
+const BIO = HOME_BIO.split('. ').map((s, i, all) => (i < all.length - 1 ? `${s}.` : s))
+const cut = (s = '', after: string): [string, string] => {
+  const i = s.indexOf(after)
+  return i < 0 ? [s, ''] : [s.slice(0, i + after.length), s.slice(i + after.length).trim()]
+}
+
+// the cover's line names the three things the page goes on to show, so each part of it leads to its chapter
+const INTRO = HOME_INTRO.split(', ')
+const INTRO_TO = ['#projects', '#research', '#music']
+
+const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: string; note?: string; facts: string[] }[] = [
   {
     id: 'project2',
     img: '/media/projects/scribe/home-current.jpg',
     ramp: 1,
-    line: 'A study app that turns your notes into guided practice. I started it with friends and lead development.',
+    lead: BIO[2],
     note: NOTES.scribe[3],
     facts: ['~8,000 users', '27 countries', '1st, HackHarvard China ’25'],
   },
@@ -288,7 +290,7 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; line: string
     id: 'project1',
     img: '/media/projects/studious/ai-studio-dark.jpg',
     ramp: 0,
-    line: 'A learning-management system for teachers. I started it in 2023 and lead development with seven students.',
+    lead: BIO[3],
     note: NOTES.studious[4],
     facts: ['in teacher testing, Romania', '3 school demos', '4 pilots planned, Nepal'],
   },
@@ -296,36 +298,32 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; line: string
     id: 'project-beehave',
     img: '/media/projects/beehave/demo-poster.jpg',
     loop: '/media/projects/beehave/demo.mp4',
-    ramp: 3,
-    line: 'A macOS focus companion. A cartoon bee notices when you drift and tells you off out loud.',
-    note: '',
+    ramp: 1,
+    note: byId('project-beehave').points?.[1],
     facts: ['macOS menu bar app', 'camera frames never stored', 'beehave.study'],
   },
   {
     id: 'project-duet',
     img: '/media/projects/duet/waits.jpg',
     ramp: 2,
-    line: 'A practice companion for violin and piano. It waits for the phrase to finish, then gives one piece of feedback.',
-    note: '',
+    note: byId('project-duet').points?.[1],
     facts: ['iOS app and coach server', 'one note for the teacher', 'goduet.app'],
   },
 ]
 const REST = PROJECTS.filter((p) => !WORK.some((w) => w.id === p.id))
 
-// the bio's own first sentence is set large; nothing is reworded
-const BIO_CUT = HOME_BIO.indexOf('. ') + 1
-const BIO_LEAD = HOME_BIO.slice(0, BIO_CUT)
-const BIO_REST = HOME_BIO.slice(BIO_CUT + 1)
-
-// one large tile, one that takes the height of the row beside it, and four small ones
-const TILES: { src: string; loop?: string; cap: string; ramp: number; cell: string; pane: string; ratio: string }[] = [
-  { src: '/media/loops/driver.jpg', loop: '/media/vex/driver.mp4', cap: 'driver control, VEX team 15520X', ramp: 3, cell: 'col-span-2 md:col-span-7', pane: '', ratio: '16 / 10' },
-  { src: '/media/loops/reel.jpg', loop: '/media/swim/reel.mp4', cap: 'training in China', ramp: 0, cell: 'col-span-2 md:col-span-5', pane: 'md:aspect-auto md:flex-1', ratio: '16 / 10' },
-  { src: '/media/vex/worlds-team.jpeg', cap: 'at Worlds', ramp: 1, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
-  { src: '/media/loops/freestyle.jpg', loop: '/media/loops/freestyle.mp4', cap: 'race day', ramp: 0, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
-  { src: '/media/tech/check-in.jpg', loop: '/media/tech/check-in.mp4', cap: 'arriving with the team', ramp: 2, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
-  { src: '/media/swim/lake-medals.webp', cap: 'after the 2026 MLS open water relay', ramp: 3, cell: 'md:col-span-3', pane: '', ratio: '4 / 3' },
+type Tile = { src: string; loop?: string; cap: string; ramp: number }
+const ROBOTS: Tile[] = [
+  { src: '/media/loops/driver.jpg', loop: '/media/vex/driver.mp4', cap: 'driver control, VEX team 15520X', ramp: 1 },
+  { src: '/media/vex/worlds-team.jpeg', cap: 'at Worlds', ramp: 1 },
+  { src: '/media/tech/check-in.jpg', loop: '/media/tech/check-in.mp4', cap: 'arriving with the team', ramp: 2 },
 ]
+const SWIM: Tile[] = [
+  { src: '/media/loops/reel.jpg', loop: '/media/swim/reel.mp4', cap: 'training in China', ramp: 3 },
+  { src: '/media/loops/freestyle.jpg', loop: '/media/loops/freestyle.mp4', cap: 'race day', ramp: 3 },
+  { src: '/media/swim/lake-medals.webp', cap: 'after the 2026 MLS open water relay', ramp: 3 },
+]
+const SWIM_ROW = PROGRAMME.find((p) => p.title.startsWith('swimming'))
 const PERFORMANCES = PORTFOLIO_WORKS.filter((w) => w.video)
 
 const SECTIONS: [string, string][] = [
@@ -333,41 +331,76 @@ const SECTIONS: [string, string][] = [
   ['projects', 'projects'],
   ['research', 'research'],
   ['music', 'music'],
-  ['off-screen', 'off screen'],
   ['record', 'record'],
   ['contact', 'contact'],
 ]
 
-function Head({ id }: { id: string }) {
-  const idx = SECTIONS.findIndex(([s]) => s === id)
+/** The words of a sentence, each on its own so they can light up one after another. */
+function Words({ text }: { text: string }) {
   return (
-    <div data-rv>
-      <p className={label} style={{ color: HOT }}>
-        0{idx + 1} / 0{SECTIONS.length}
-      </p>
-      <h2 className={`${disp} mt-3 text-[clamp(2.2rem,5vw,4.4rem)] leading-none capitalize`}>{SECTIONS[idx][1]}</h2>
+    <>
+      {text.split(' ').map((w, i) => (
+        <span key={i} data-w>
+          {w}{' '}
+        </span>
+      ))}
+    </>
+  )
+}
+
+/**
+ * The opening of a chapter: one sentence of the bio. It is held on the screen
+ * for a moment while its cloud opens behind it and its words light up, and
+ * then the chapter follows.
+ */
+function Opener({ sentence, after, cloud, side = 'left', note, children }: { sentence?: string; after: string; cloud?: string; side?: 'left' | 'right'; note?: string; children?: ReactNode }) {
+  const [lead, rest] = cut(sentence, after)
+  return (
+    <div data-open className="relative h-[165svh]">
+      <div data-cloud={cloud} className="sticky top-0 flex h-[100svh] items-end pb-[10svh] lg:items-center lg:pb-0">
+        <div className="grid w-full gap-x-12 gap-y-8 lg:grid-cols-12 lg:items-center">
+          <div data-dim="soft" className={`lg:col-span-6 ${side === 'right' ? 'lg:col-start-7' : ''}`}>
+            <h2 className="j-say">
+              <span className={`${disp} block text-[clamp(1.9rem,3.7vw,3.3rem)] leading-[1.02]`}>
+                <Words text={lead} />
+              </span>
+              {rest && (
+                <span className="mt-5 block max-w-[32ch] text-[clamp(1.1rem,1.75vw,1.55rem)] leading-[1.32]">
+                  <Words text={rest} />
+                </span>
+              )}
+            </h2>
+            {note && (
+              <p data-rv className="mt-7 max-w-[42ch]" style={{ color: SOFT }}>
+                {note}
+              </p>
+            )}
+          </div>
+          {children}
+        </div>
+      </div>
     </div>
   )
 }
 
-function Section({ id, open, children }: { id: string; open?: boolean; children: ReactNode }) {
+/** Three pictures: one large, and two that share its height beside it. `flip` puts the large one on the right. */
+function Trio({ tiles, flip }: { tiles: Tile[]; flip?: boolean }) {
   return (
-    <section id={id} data-sec data-dim={open ? undefined : ''} className="scroll-mt-10 py-20 md:py-28">
-      <div className="mb-12">
-        <Head id={id} />
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/** An open stretch of page for one of the two set pieces in the sky behind. */
-function Window({ scene, children }: { scene: 'blackhole' | 'remnant'; children: ReactNode }) {
-  return (
-    <div data-scene={scene} className="relative flex h-[78vh] items-end md:h-[96vh]">
-      <p data-rv className={`${label} pb-10`} style={{ color: DIM }}>
-        {children}
-      </p>
+    <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-12 md:gap-4">
+      {tiles.map((t, i) => {
+        const cell =
+          i === 0
+            ? `col-span-2 md:col-span-8 md:row-span-2 md:row-start-1 ${flip ? 'md:col-start-5' : 'md:col-start-1'}`
+            : `md:col-span-4 ${flip ? 'md:col-start-1' : 'md:col-start-9'} ${i === 1 ? 'md:row-start-1' : 'md:row-start-2'}`
+        return (
+          <figure key={t.src} className={`flex flex-col ${cell}`}>
+            <Pane src={t.src} loop={t.loop} alt={t.cap} ramp={t.ramp} ratio="16 / 9" tag={t.cap} sizes="(max-width: 768px) 100vw, 46rem" className={i === 0 ? 'md:aspect-auto md:flex-1' : ''} />
+            <figcaption className={`${label} mt-3 md:hidden`} style={{ color: DIM }}>
+              {t.cap}
+            </figcaption>
+          </figure>
+        )
+      })}
     </div>
   )
 }
@@ -395,6 +428,9 @@ export function ConceptJ() {
       { rootMargin: '0px 0px -8% 0px' },
     )
     el.querySelectorAll('[data-rv]').forEach((s) => rv.observe(s))
+
+    // the sentence that opens each chapter, a word at a time
+    const openers = Array.from(el.querySelectorAll<HTMLElement>('[data-open]')).map((node) => ({ node, words: Array.from(node.querySelectorAll<HTMLElement>('[data-w]')), lit: -1 }))
 
     const panes = Array.from(el.querySelectorAll<HTMLElement>('[data-pane]')).map((node) => ({
       node,
@@ -463,6 +499,21 @@ export function ConceptJ() {
       if (!reduce) {
         el.style.setProperty('--tx', `${((ptr.x - 0.5) * 7).toFixed(2)}deg`)
         el.style.setProperty('--ty', `${((0.5 - ptr.y) * 5).toFixed(2)}deg`)
+      }
+
+      // An opening sentence is half lit by the time it stops in the middle of the screen, and the rest of
+      // its words light up while it is held there.
+      for (const o of openers) {
+        const r = o.node.getBoundingClientRect()
+        if (r.bottom < -vh * 0.3 || r.top > vh * 1.3) continue
+        const held = vh / r.height
+        const from = held * 0.6
+        const to = held + (1 - held) * 0.7
+        const lit = reduce ? o.words.length : Math.round(clamp(((vh - r.top) / r.height - from) / (to - from), 0, 1) * o.words.length)
+        if (lit !== o.lit) {
+          o.lit = lit
+          o.words.forEach((w, i) => w.toggleAttribute('data-lit', i < lit))
+        }
       }
 
       // every picture on its own: where it is on the screen decides how much of it has come out of the gas, and how it leans
@@ -573,8 +624,12 @@ export function ConceptJ() {
       <style>{`
         .j-js [data-rv] { opacity: 0; transform: translateY(14px) }
         .j-js [data-rv].j-on { opacity: 1; transform: none; transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1) }
+        .j-js .j-say [data-w] { opacity: .2; transition: opacity .4s }
+        .j-js .j-say [data-w][data-lit] { opacity: 1 }
         .j-link { border-bottom: 1px solid ${LINE}; transition: color .2s, border-color .2s }
         .j-link:hover { color: ${HOT}; border-color: ${HOT} }
+        .j-toc { border-bottom: 1px solid #ffffff33; transition: color .2s, border-color .2s }
+        .j-toc:hover, .j-toc:focus-visible { color: ${HOT}; border-color: ${HOT} }
         .j-tilt { transform: perspective(1100px) rotateX(calc(var(--k, 0) * 9deg + var(--ty, 0deg))) rotateY(var(--tx, 0deg)); will-change: transform; overflow: hidden; isolation: isolate; border-radius: 8px; background: ${BG} }
         .j-tilt::after { content: ''; position: absolute; inset: 0; border: 1px solid #ffffff1f; border-radius: inherit; pointer-events: none }
         .j-ghost { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none }
@@ -591,6 +646,7 @@ export function ConceptJ() {
         }
         @media (prefers-reduced-motion: reduce) {
           .j-js [data-rv] { opacity: 1; transform: none; transition: none }
+          .j-js .j-say [data-w] { opacity: 1; transition: none }
           .j-tilt { transform: none }
           .j-ghost { display: none }
         }
@@ -613,267 +669,281 @@ export function ConceptJ() {
         </ul>
       </nav>
 
-      {/* ============ cover ============ */}
+      {/* ============ cover: the line that the rest of the page tells in full ============ */}
       <header id="top-j" className="relative z-10 flex h-[100svh] flex-col justify-end p-6 md:p-10">
-        <h1 className={`${disp} text-[clamp(3rem,9vw,8.4rem)] leading-[0.9] tracking-[-0.02em]`}>Alan Shen</h1>
-        <p className="mt-6 max-w-[44ch] text-[clamp(1.02rem,1.4vw,1.3rem)] leading-snug">{HOME_INTRO}</p>
+        <h1 data-dim="soft" className={`${disp} self-start text-[clamp(3rem,9vw,8.4rem)] leading-[0.9] tracking-[-0.02em]`}>
+          Alan Shen
+        </h1>
+        <p data-dim="soft" className="mt-6 max-w-[44ch] text-[clamp(1.02rem,1.4vw,1.3rem)] leading-snug">
+          {INTRO.length === INTRO_TO.length
+            ? INTRO.map((part, i) => (
+                <span key={part}>
+                  {i > 0 && ', '}
+                  <a href={INTRO_TO[i]} className="j-toc">
+                    {part}
+                  </a>
+                </span>
+              ))
+            : HOME_INTRO}
+        </p>
         <p className={`${label} mt-6`} style={{ color: DIM }}>
-          Rolle, Switzerland · IB Diploma, Institut Le Rosey · scroll ↓
+          Institut Le Rosey · Class of 2027 · scroll ↓
         </p>
       </header>
 
       <main className="relative z-10 mx-auto max-w-[72rem] px-6 md:px-10">
-        {/* ============ bio: a large opening line, the facts beside it, and a row of readouts ============ */}
-        <Section id="bio">
-          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p data-rv className="text-[clamp(1.3rem,2.1vw,1.85rem)] leading-[1.25] tracking-[-0.01em]">
-                {BIO_LEAD}
-              </p>
-              <p data-rv className="mt-8 text-[15px] leading-[1.75] sm:columns-2 sm:gap-10" style={{ color: SOFT }}>
-                {BIO_REST}
-              </p>
-            </div>
-            <dl data-rv className="lg:col-span-4 lg:col-start-9">
-              {FACTS.map((f) => (
-                <div key={f.label} className="grid grid-cols-[6.5rem_1fr] gap-3 border-b py-2.5 text-[13px] first:border-t" style={{ borderColor: LINE }}>
-                  <dt style={{ color: DIM }}>{f.label}</dt>
-                  <dd>{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <dl className="mt-16 grid grid-cols-2 border-t border-l md:grid-cols-3 xl:grid-cols-6" style={{ borderColor: LINE }}>
-            {HIGHLIGHTS.map((h) => (
-              <Link key={h.label} href={h.href} data-rv className="group block border-r border-b px-4 py-5" style={{ borderColor: LINE }}>
-                <dt className={`${disp} ${h.compact ? 'text-[17px]' : 'text-[22px]'} flex h-6 items-end leading-none whitespace-nowrap transition-colors group-hover:text-[color:var(--j-hot)]`}>{h.value}</dt>
-                <dd className={`${label} mt-4`} style={{ color: HOT }}>
-                  {h.label}
-                </dd>
-                <dd className="mt-1 text-[12px] leading-snug" style={{ color: DIM }}>
-                  {h.detail}
-                </dd>
-              </Link>
-            ))}
-          </dl>
-        </Section>
+        {/* ============ who: the first cloud grows while the first sentence is read, and a photograph comes out of it ============ */}
+        <section id="bio" data-sec>
+          <Opener sentence={BIO[0]} after="Switzerland," cloud="cover" note={LINES.code}>
+            <Pane
+              src="/media/portrait/award-ceremony.png"
+              alt="Alan Shen in school uniform at a ceremony"
+              ramp={1}
+              ratio="2 / 3"
+              at={[0.5, 0.3]}
+              sizes="(max-width: 1024px) 40vw, 22rem"
+              className="order-first w-[38vw] max-w-[12rem] lg:order-none lg:col-span-4 lg:col-start-9 lg:w-auto lg:max-w-none"
+            />
+          </Opener>
+        </section>
 
-        {/* ============ projects: one picture frame that stays put while each project's words pass beside it ============ */}
-        <Section id="projects">
-          <div className="lg:mx-[calc(50%-50vw+2.5rem)] lg:-mt-[12vh] lg:grid lg:grid-cols-12 lg:gap-x-12">
-            <div className="hidden lg:col-span-7 lg:block">
-              <div className="sticky top-0 flex h-screen items-center">
-                <div data-stage className="j-tilt relative max-h-[66vh] w-full" style={{ aspectRatio: '16 / 10' }}>
-                  {WORK.map((w, i) => (
-                    <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} at={w.loop ? [0.5, 0.5] : [0, 0]} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
-                  ))}
+        {/* ============ projects: one picture frame that stays put while each project's words pass beside it, then the robots ============ */}
+        <section id="projects" data-sec>
+          <Opener sentence={BIO[1]} after="education," cloud="projects" side="right" />
+          <div className="pb-24 md:pb-32">
+            <div className="lg:mx-[calc(50%-50vw+2.5rem)] lg:grid lg:grid-cols-12 lg:gap-x-12">
+              <div className="hidden lg:col-span-7 lg:block">
+                <div className="sticky top-0 flex h-screen items-center">
+                  <div data-stage className="j-tilt relative max-h-[66vh] w-full" style={{ aspectRatio: '16 / 10' }}>
+                    {WORK.map((w, i) => (
+                      <Pane key={w.id} layer={i} src={w.img} loop={w.loop} ramp={w.ramp} at={w.loop ? [0.5, 0.5] : [0, 0]} sizes="58vw" alt={`${byId(w.id).name} ${w.loop ? 'demo' : 'screenshot'}`} />
+                    ))}
+                  </div>
                 </div>
               </div>
+              <div className="space-y-20 lg:col-span-5 lg:space-y-0 lg:pt-[30vh] lg:pb-[30vh]">
+                {WORK.map((w) => {
+                  const p = byId(w.id)
+                  return (
+                    <article key={w.id} data-step className="lg:flex lg:min-h-[60vh] lg:max-w-[34rem] lg:flex-col lg:justify-center">
+                      <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio={w.loop ? '16 / 9' : '16 / 10'} at={w.loop ? [0.5, 0.5] : [0, 0]} alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} className="mb-7 lg:hidden" />
+                      <div data-dim="">
+                        <p data-rv className={label} style={{ color: DIM }}>
+                          {p.timeframe}
+                        </p>
+                        <h3 data-rv className={`${disp} mt-2 text-[clamp(1.8rem,2.8vw,2.5rem)] leading-none`}>
+                          {p.name}
+                        </h3>
+                        <p data-rv className="mt-5 text-[16px] leading-snug">
+                          {w.lead || p.description}
+                        </p>
+                        {w.note && (
+                          <p data-rv className="mt-3 text-[13px]" style={{ color: DIM }}>
+                            {w.note}
+                          </p>
+                        )}
+                        <ul data-rv className="mt-5 space-y-1 text-[13px]">
+                          {w.facts.map((f) => (
+                            <li key={f}>
+                              <span style={{ color: HOT }}>— </span>
+                              {f}
+                            </li>
+                          ))}
+                        </ul>
+                        {p.tags && (
+                          <p data-rv className="mt-4 text-[12px]" style={{ color: DIM }}>
+                            {[p.role, ...p.tags].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                        <p data-rv className={`${label} mt-6 flex flex-wrap gap-6`}>
+                          <Link href={`/work#${p.id}`} className="j-link pb-1">
+                            Read more
+                          </Link>
+                          {p.link && (
+                            <a href={p.link} target="_blank" rel="noopener noreferrer" className="j-link pb-1">
+                              Visit ↗
+                            </a>
+                          )}
+                        </p>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
             </div>
-            <div className="space-y-20 lg:col-span-5 lg:space-y-0 lg:py-[20vh]">
-              {WORK.map((w, i) => {
-                const p = byId(w.id)
-                return (
-                  <article key={w.id} data-step className="lg:flex lg:min-h-[60vh] lg:max-w-[34rem] lg:flex-col lg:justify-center">
-                    <Pane src={w.img} loop={w.loop} ramp={w.ramp} ratio={w.loop ? '16 / 9' : '16 / 10'} at={w.loop ? [0.5, 0.5] : [0, 0]} alt={`${p.name} ${w.loop ? 'demo' : 'screenshot'}`} className="mb-7 lg:hidden" />
-                    <p data-rv className={label} style={{ color: DIM }}>
-                      0{i + 1} · {p.timeframe}
-                    </p>
-                    <h3 data-rv className={`${disp} mt-2 text-[clamp(1.8rem,2.8vw,2.5rem)] leading-none`}>
-                      {p.name}
-                    </h3>
-                    <p data-rv className="mt-5 text-[16px] leading-snug">
-                      {w.line}
-                    </p>
-                    <p data-rv className="mt-3 text-[13px]" style={{ color: DIM }}>
-                      {w.note || p.description}
-                    </p>
-                    <ul data-rv className="mt-5 space-y-1 text-[13px]">
-                      {w.facts.map((f) => (
-                        <li key={f}>
-                          <span style={{ color: HOT }}>— </span>
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                    {p.tags && (
-                      <p data-rv className="mt-4 text-[12px]" style={{ color: DIM }}>
-                        {[p.role, ...p.tags].filter(Boolean).join(' · ')}
-                      </p>
-                    )}
-                    <p data-rv className={`${label} mt-6 flex flex-wrap gap-6`}>
-                      <Link href={`/work#${p.id}`} className="j-link pb-1">
-                        Read more
-                      </Link>
-                      {p.link && (
-                        <a href={p.link} target="_blank" rel="noopener noreferrer" className="j-link pb-1">
-                          Visit ↗
-                        </a>
-                      )}
-                    </p>
-                  </article>
-                )
-              })}
+            <p data-rv className={`${label} mt-24 mb-4 lg:mt-10`} style={{ color: DIM }}>
+              Also built
+            </p>
+            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-12">
+              {REST.map((p) => (
+                <li key={p.id} data-rv>
+                  <Link href={`/work#${p.id}`} className="group grid h-full grid-cols-[8.5rem_1fr] gap-x-5 border-b py-3" style={{ borderColor: LINE }}>
+                    <span>
+                      <span className="block transition-colors group-hover:text-[color:var(--j-hot)]">{p.name}</span>
+                      <span className="block text-[12px]" style={{ color: DIM }}>
+                        {p.timeframe ?? ''}
+                      </span>
+                    </span>
+                    <span className="text-[13px]" style={{ color: DIM }}>
+                      {p.outcome ?? p.description}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {/* the robots: the same habit away from software */}
+            <div className="mt-28 grid gap-x-12 gap-y-6 md:mt-40 lg:grid-cols-12">
+              <p data-rv className={`${lede} lg:col-span-7`}>
+                {LINES.systems}
+              </p>
+              <p data-rv className="text-[13px] lg:col-span-5" style={{ color: DIM }}>
+                {NOTES.competition[0]}
+              </p>
+            </div>
+            <div className="mt-12">
+              <Trio tiles={ROBOTS} />
             </div>
           </div>
-          <p data-rv className={`${label} mt-24 mb-4 lg:mt-10`} style={{ color: DIM }}>
-            Also built
-          </p>
-          <ul className="lg:grid lg:grid-cols-2 lg:gap-x-12">
-            {REST.map((p) => (
-              <li key={p.id} data-rv>
-                <Link href={`/work#${p.id}`} className="group grid h-full grid-cols-[8.5rem_1fr] gap-x-5 border-b py-3" style={{ borderColor: LINE }}>
-                  <span>
-                    <span className="block transition-colors group-hover:text-[color:var(--j-hot)]">{p.name}</span>
-                    <span className="block text-[12px]" style={{ color: DIM }}>
-                      {p.timeframe ?? ''}
+        </section>
+
+        {/* ============ research: a black hole in the cloud, and the account beside it ============ */}
+        <section id="research" data-sec className="relative">
+          {/* the place of this chapter's cloud stays on the screen for the whole chapter */}
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <div data-cloud="research" className="sticky top-0 h-[100svh]" />
+          </div>
+          <Opener sentence={BIO[4]} after="research" />
+          <div className="pb-24 md:pb-32 lg:max-w-[60%]">
+            <p data-rv data-dim="" className="text-[clamp(1.05rem,1.35vw,1.25rem)] leading-[1.6]">
+              {NOTES.research[0]}
+            </p>
+            <ol data-dim="" className="mt-12">
+              {PUBLICATIONS.map((pub) => (
+                <li key={pub.id} data-rv className="border-b py-5 first:border-t" style={{ borderColor: LINE }}>
+                  <p className="flex items-baseline justify-between gap-6">
+                    <span className="text-[16px] leading-snug">{pub.title}</span>
+                    <span className={`${label} shrink-0`} style={{ color: DIM }}>
+                      {pub.status}
                     </span>
-                  </span>
-                  <span className="text-[13px]" style={{ color: DIM }}>
-                    {p.outcome ?? p.description}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
+                  </p>
+                  <p className="mt-2 text-[12px] leading-relaxed" style={{ color: DIM }}>
+                    {[pub.authors, pub.venue, pub.date].filter(Boolean).join(' · ')}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-        <Window scene="blackhole">a black hole, bending the light around it</Window>
-
-        {/* ============ research: the account, then each paper on a card of its own ============ */}
-        <Section id="research">
-          <p data-rv className="max-w-[66ch] text-[clamp(1.05rem,1.35vw,1.25rem)] leading-[1.6]">
-            {NOTES.research[0]}
-          </p>
-          <ol className="mt-12 grid border md:grid-cols-3" style={{ borderColor: LINE, background: BG }}>
-            {PUBLICATIONS.map((pub, i) => (
-              <li key={pub.id} data-rv className="flex flex-col border-b p-6 last:border-b-0 md:min-h-[16rem] md:border-r md:border-b-0 md:last:border-r-0" style={{ borderColor: LINE }}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className={`${disp} text-[22px] leading-none`} style={{ color: DIM }}>
-                    0{i + 1}
-                  </span>
-                  <span className={label} style={{ color: HOT }}>
-                    {pub.status}
-                  </span>
-                </div>
-                <p className="mt-8 text-[17px] leading-snug">{pub.title}</p>
-                <p className="mt-auto pt-6 text-[12px] leading-relaxed" style={{ color: DIM }}>
-                  {pub.authors} · {pub.venue} · {pub.date}
+        {/* ============ away from the screen: music, then swimming, then volunteering ============ */}
+        <section id="music" data-sec>
+          <Opener sentence={BIO[5]} after="screen," cloud="away" side="right" />
+          <div className="pb-24 md:pb-32">
+            <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
+              <Pane src="/media/music/violin-stage.png" alt="Alan Shen performing violin on stage" ramp={2} at={[0.44, 0.5]} sizes="(max-width: 1024px) 100vw, 30rem" className="aspect-[3/2] lg:col-span-5 lg:aspect-[4/5]" />
+              <div data-dim="" className="flex flex-col lg:col-span-7">
+                <p data-rv className={lede}>
+                  {MUSIC_INTRO}
                 </p>
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        {/* ============ music: a tall photograph, with the releases set beside it like a setlist ============ */}
-        <Section id="music">
-          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
-            <div className="flex flex-col lg:col-span-7">
-              <p data-rv className="text-[clamp(1.3rem,2.1vw,1.85rem)] leading-[1.25] tracking-[-0.01em]">
-                {MUSIC_INTRO}
-              </p>
-              <ul className="mt-10 lg:mt-auto">
-                {MUSIC_RELEASES.map((r, i) => (
-                  <li key={r.id} data-rv className="grid grid-cols-[1.4rem_4rem_1fr] items-center gap-4 border-b py-4 first:border-t" style={{ borderColor: LINE }}>
-                    <span className={`${disp} text-[17px] leading-none`} style={{ color: DIM }}>
-                      {i + 1}
+                <ul className="mt-10 lg:mt-auto">
+                  {MUSIC_RELEASES.map((r, i) => (
+                    <li key={r.id} data-rv className="grid grid-cols-[1.4rem_4rem_1fr] items-center gap-4 border-b py-4 first:border-t" style={{ borderColor: LINE }}>
+                      <span className={`${disp} text-[17px] leading-none`} style={{ color: DIM }}>
+                        {i + 1}
+                      </span>
+                      <div className="relative aspect-square overflow-hidden rounded-[4px]">
+                        <Image src={r.cover} alt={`${r.title} cover`} fill sizes="64px" className="object-cover" />
+                      </div>
+                      <div className="min-w-0">
+                        <p>{r.title}</p>
+                        <p className="text-[12px]" style={{ color: DIM }}>
+                          {r.type} · {r.artist}
+                          {r.links.map((l) => (
+                            <span key={l.label}>
+                              {' · '}
+                              <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                                {l.label}
+                              </a>
+                            </span>
+                          ))}
+                        </p>
+                        {r.audio && <audio controls preload="none" src={r.audio} className="mt-2 h-8 w-full opacity-70" style={{ colorScheme: 'dark' }} />}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="mt-20 grid gap-x-10 gap-y-14 sm:grid-cols-2">
+              {PERFORMANCES.map((w, i) => (
+                <figure key={w.id} className={i % 2 ? 'sm:mt-20' : ''}>
+                  <Pane src={w.video!.poster!} video={w.video!.src} alt={w.title} ramp={i % 2 ? 0 : 2} ratio="16 / 9" />
+                  <figcaption data-rv className="relative z-10 mt-6">
+                    <span className="flex items-baseline justify-between gap-4">
+                      <span>{w.title}</span>
+                      <Link href="/music-technology" className={`j-link ${label}`}>
+                        About the piece
+                      </Link>
                     </span>
-                    <div className="relative aspect-square overflow-hidden rounded-[4px]">
-                      <Image src={r.cover} alt={`${r.title} cover`} fill sizes="64px" className="object-cover" />
-                    </div>
-                    <div className="min-w-0">
-                      <p>{r.title}</p>
-                      <p className="text-[12px]" style={{ color: DIM }}>
-                        {r.type} · {r.artist}
-                        {r.links.map((l) => (
-                          <span key={l.label}>
-                            {' · '}
-                            <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                              {l.label}
-                            </a>
-                          </span>
-                        ))}
+                    <span className="mt-1 block text-[13px] leading-snug" style={{ color: DIM }}>
+                      {w.summary}
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+
+            <div id="off-screen" className="mt-28 scroll-mt-24 md:mt-40">
+              <div data-rv className="mb-8 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3">
+                <h3 className={`${disp} text-[clamp(1.6rem,2.6vw,2.3rem)] leading-none`}>Swimming</h3>
+                {SWIM_ROW && (
+                  <p className="text-[13px]" style={{ color: DIM }}>
+                    {SWIM_ROW.subtitle} · {SWIM_ROW.right}
+                  </p>
+                )}
+              </div>
+              <Trio tiles={SWIM} flip />
+            </div>
+
+            <div className="mt-28 md:mt-40">
+              <h3 data-rv className={`${disp} mb-8 text-[clamp(1.6rem,2.6vw,2.3rem)] leading-none`}>
+                Volunteering
+              </h3>
+              <ol>
+                {VOLUNTEERING.map((v) => (
+                  <li key={v.id} data-rv className="grid gap-x-8 gap-y-2 border-b py-5 first:border-t md:grid-cols-[15rem_1fr]" style={{ borderColor: LINE }}>
+                    <div>
+                      <p>{v.organization}</p>
+                      <p className="mt-1 text-[12px]" style={{ color: DIM }}>
+                        {v.role} · {v.start} – {v.end}
                       </p>
-                      {r.audio && <audio controls preload="none" src={r.audio} className="mt-2 h-8 w-full opacity-70" style={{ colorScheme: 'dark' }} />}
+                    </div>
+                    <div className="text-[13px]" style={{ color: DIM }}>
+                      {v.description && <p>{v.description}</p>}
+                      {v.bullets && (
+                        <ul className="space-y-1">
+                          {v.bullets.map((b) => (
+                            <li key={b}>{b}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </div>
-            <Pane src="/media/music/violin-stage.png" alt="Alan Shen performing violin on stage" ramp={2} at={[0.44, 0.5]} sizes="(max-width: 1024px) 100vw, 30rem" className="aspect-[3/2] lg:col-span-5 lg:aspect-[4/5]" />
           </div>
-          <div className="mt-20 grid gap-x-10 gap-y-14 sm:grid-cols-2">
-            {PERFORMANCES.map((w, i) => (
-              <figure key={w.id} className={i % 2 ? 'sm:mt-20' : ''}>
-                <Pane src={w.video!.poster!} video={w.video!.src} alt={w.title} ramp={i % 2 ? 0 : 2} ratio="16 / 9" />
-                <figcaption data-rv className="relative z-10 mt-6">
-                  <span className="flex items-baseline justify-between gap-4">
-                    <span>{w.title}</span>
-                    <Link href="/music-technology" className={`j-link ${label}`}>
-                      About the piece
-                    </Link>
-                  </span>
-                  <span className="mt-1 block text-[13px] leading-snug" style={{ color: DIM }}>
-                    {w.summary}
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </Section>
-
-        <Window scene="remnant">what a supernova leaves behind</Window>
-
-        {/* ============ off screen: a mosaic of photographs and loops ============ */}
-        <Section id="off-screen">
-          <div className="grid gap-x-12 gap-y-5 lg:grid-cols-12">
-            <p data-rv className="text-[clamp(1.15rem,1.7vw,1.5rem)] leading-[1.35] lg:col-span-6">
-              {SWIM_MEDAL_TOTAL} swimming medals and three-time team MVP. VEX team 15520X at the World Championship. I also practise Sanda, a Chinese martial art.
-            </p>
-            <p data-rv className="text-[13px] lg:col-span-6" style={{ color: DIM }}>
-              {NOTES.competition[0]}
-            </p>
-          </div>
-          <div className="mt-14 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-12 md:gap-4">
-            {TILES.map((t) => (
-              <figure key={t.src} className={`flex flex-col ${t.cell}`}>
-                <Pane src={t.src} loop={t.loop} alt={t.cap} ramp={t.ramp} ratio={t.ratio} tag={t.cap} sizes="(max-width: 768px) 100vw, 40rem" className={t.pane} />
-                <figcaption className={`${label} mt-3 md:hidden`} style={{ color: DIM }}>
-                  {t.cap}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-          <ol className="mt-16">
-            {VOLUNTEERING.map((v) => (
-              <li key={v.id} data-rv className="grid gap-x-8 gap-y-2 border-b py-5 first:border-t md:grid-cols-[15rem_1fr]" style={{ borderColor: LINE }}>
-                <div>
-                  <p>{v.organization}</p>
-                  <p className="mt-1 text-[12px]" style={{ color: DIM }}>
-                    {v.role} · {v.start} – {v.end}
-                  </p>
-                </div>
-                <div className="text-[13px]" style={{ color: DIM }}>
-                  {v.description && <p>{v.description}</p>}
-                  {v.bullets && (
-                    <ul className="space-y-1">
-                      {v.bullets.map((b) => (
-                        <li key={b}>{b}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Section>
+        </section>
 
         {/* ============ record: the heading stays at the side while the list runs past ============ */}
-        <section id="record" data-sec data-dim="" className="scroll-mt-10 py-20 md:py-28">
+        <section id="record" data-sec className="scroll-mt-10 py-20 md:py-28">
           <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
               <div className="lg:sticky lg:top-28">
-                <Head id="record" />
+                <h2 data-rv className={`${disp} text-[clamp(2.2rem,5vw,4.4rem)] leading-none`}>
+                  Record
+                </h2>
                 <Link href="/path" data-rv className={`j-link mt-8 inline-block pb-1 ${label}`}>
                   Everything, in order
                 </Link>
@@ -906,13 +976,13 @@ export function ConceptJ() {
           </div>
         </section>
 
-        {/* ============ contact ============ */}
-        <Section id="contact" open>
-          <a href={`mailto:${EMAIL}`} data-rv className="group block pb-28">
+        {/* ============ contact: the page ends the way it began, with the last cloud wide open ============ */}
+        <section id="contact" data-sec data-cloud="end" className="flex min-h-[100svh] items-end pt-40 pb-24 md:pb-28">
+          <a href={`mailto:${EMAIL}`} data-rv data-dim="soft" className="group block">
             <span className={`${disp} block text-[clamp(2.4rem,7vw,6rem)] leading-none transition-colors group-hover:text-[color:var(--j-hot)]`}>Say hello.</span>
             <span className="j-link mt-8 inline-block pb-1 text-[14px]">{EMAIL}</span>
           </a>
-        </Section>
+        </section>
       </main>
     </div>
   )
