@@ -380,8 +380,8 @@ const WORK: { id: string; img: string; loop?: string; ramp: number; lead?: strin
   },
   {
     id: 'project1',
-    img: '/media/projects/studious/magnet.jpg',
-    loop: '/media/projects/studious/magnet.mp4',
+    img: '/media/projects/studious/newton-black-hole.jpg',
+    loop: '/media/projects/studious/newton-black-hole.mp4',
     ramp: 0,
     lead: BIO[3],
     facts: ['in teacher testing, Romania', '3 school demos', '4 pilots planned, Nepal'],
