@@ -702,7 +702,7 @@ export const AWARDS: Award[] = [
       'Our team received the Excellence Award at Alpine Robo Games and qualified for the VEX World Championship in St. Louis.',
     date: 'Feb 2026',
     image: '/media/logos/vex.jpg',
-    photo: '/media/vex/worlds-team.jpeg',
+    photo: '/media/vex/alpine-excellence.jpg',
     id: 'award-vex',
   },
   {
