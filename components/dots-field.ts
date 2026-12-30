@@ -58,7 +58,8 @@ vec3 look(sampler2D s, vec4 r, vec4 k, vec2 ts, vec2 px, float h) {
   l = clamp(pow(l, .85) * 1.2, 0., 1.);
   if (k.x > 2.1) l = pow(l, 1.8) + c.a * .04; // a picture that is bright already
   else if (k.x > 1.5) l = clamp(l * 1.25 + c.a * .05, 0., 1.);
-  float f = 1. - k.z * smoothstep(.4, .74, px.y / uRes.y);
+  // the foot thins out into dots: above the name at the end, above a caption in the opening
+  float f = 1. - min(k.z, 1.) * (k.z > 1.5 ? smoothstep(.7, .86, px.y / uRes.y) : smoothstep(.4, .74, px.y / uRes.y));
   // one dot after another closes up into the picture
   return vec3(l * f, smoothstep(h * .6, h * .6 + .4, k.y) * smoothstep(h * .55, h * .55 + .4, f) * smoothstep(0., .1, c.a), c.a * f);
 }
@@ -272,9 +273,8 @@ export class DotField {
     const tall = W < H
     if (s?.kind !== 'figure') return [0, 0, W, H]
     if (s.scrub) {
-      // cut off at the foot, so it stands on the edge of the screen
-      const w = tall ? Math.min(H * 0.82 * ar, W * 1.3) : H * 0.95 * ar
-      return [W * (tall ? 0.5 : (s.stand ?? 0.5)) - w / 2, H - w / ar, w, w / ar]
+      const w = tall ? Math.min(H * 0.68 * ar, W * 1.12) : H * 0.79 * ar
+      return [W * (tall ? 0.5 : (s.stand ?? 0.5)) - w / 2, H * 0.87 - w / ar, w, w / ar]
     }
     const h = tall ? H * 0.56 : H * 0.94
     const w = h * ar
@@ -323,7 +323,7 @@ export class DotField {
       gl.uniform4fv(at[`uR${k}`], this.place(s, t))
       gl.uniform2f(at[`uT${k}`], t.w, t.h)
       const kind = s ? KIND[s.kind] + (s.bright ? 0.3 : 0) : 0
-      gl.uniform4f(at[`uK${k}`], kind, i ? clear : clearFrom, kind === 1 ? 0 : s?.kind === 'figure' && !s.scrub ? 1 : 0, 0)
+      gl.uniform4f(at[`uK${k}`], kind, i ? clear : clearFrom, s?.scrub ? 2 : s?.reveal ? 1 : 0, 0)
     })
     gl.uniform2f(at.uRes, W, H)
     gl.uniform1f(at.uCell, this.cell)

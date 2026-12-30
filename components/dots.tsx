@@ -3,7 +3,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { EMAIL, MUSIC_RELEASES, NAME, PROJECTS, SOCIAL_LINKS, SWIM_MEDAL_TOTAL } from '@/app/data'
+import { AWARDS, EMAIL, LINES, MUSIC_INTRO, MUSIC_RELEASES, NAME, PROJECTS, PUBLICATIONS, SOCIAL_LINKS, SWIM_MEDAL_TOTAL, VOLUNTEERING } from '@/app/data'
+import { BigRow, Drift, Fade, Line, Words } from './beats'
+import { Masonry, type Tile } from './masonry'
+import { Media } from './media'
 import { BANDS, DotField, ramp, type Source } from './dots-field'
 
 const SONG = MUSIC_RELEASES[0]
@@ -18,20 +21,42 @@ const goes = (id: string): Go[] => [
 /** The opening, scrubbed by the scroll: his name, then figures that go from a silhouette of dots to the photo. */
 const OPENING: (Omit<Source, 'img'> & { id: string; src?: string; say?: string })[] = [
   { id: 'top', kind: 'blank' },
-  { id: 'a1', kind: 'figure', scrub: true, stand: 0.62, src: `${M}/dots/stage.webp`, move: 0, say: 'This is the part people see.' },
-  { id: 'a2', kind: 'figure', scrub: true, stand: 0.46, src: `${M}/cutouts/soloist.png`, move: 1 },
-  { id: 'a3', kind: 'figure', scrub: true, stand: 0.6, src: `${M}/dots/blazer.webp`, move: 2 },
-  { id: 'a4', kind: 'figure', scrub: true, bright: true, stand: 0.45, src: `${M}/cutouts/win.png`, move: 0 },
-  { id: 'practice', kind: 'blank', move: 1, say: 'The rest is practice.' },
+  { id: 'a1', kind: 'figure', scrub: true, stand: 0.6, src: `${M}/dots/stage.webp`, move: 0, say: 'Performing Dreams of the Blue' },
+  { id: 'a2', kind: 'figure', scrub: true, stand: 0.42, src: `${M}/cutouts/soloist.png`, move: 1, say: 'Violin recital' },
 ]
 
 const PARTS = ['Education', 'Experience', 'Research', 'Projects', 'Activities', 'Awards', 'Contact']
 
-const AWARDS = [
-  { name: 'USACO Gold', place: 'Perfect score of 1,000/1,000 in Silver', year: '2026' },
-  { name: 'HackMIT China', place: '3rd in Education, Outstanding Impact Award, for Nomad', year: '2026' },
-  { name: 'Empower 3.0 Hackathon', place: '3rd in the Coding track, for Hive', year: '2025' },
-  { name: 'HackHarvard China', place: '1st overall, for Scribe', year: '2025' },
+const SCHOOL = [
+  ['Programme', 'IB Diploma, expected June 2027'],
+  ['Higher level', 'Math AA, Physics, Computer Science'],
+  ['Summer 2026', 'Penn ESAP, AI track'],
+  ['Where', 'Rolle, Switzerland'],
+]
+
+const SERVICE: Record<string, string> = {
+  'vol-casa': 'Helped build homes with ten classmates near Oradea, Romania, and played violin at a local school and orphanages.',
+  'vol-lostfood': 'Led four students in building an Earth Day web game about food waste.',
+  'vol-chemin': 'Helped raise CHF 2,500 for children in Dharia, India.',
+}
+
+const MORE = ['project-foundry', 'project-nomad', 'project4', 'project3'].map((id) => PROJECTS.find((p) => p.id === id)!)
+
+const WALL: Tile[][] = [
+  [
+    { src: `${M}/loops/driver.jpg`, video: `${M}/vex/driver.mp4`, alt: 'The VEX robot driving across the field', caption: 'driver control, VEX team 15520X', ratio: 'aspect-[16/10]' },
+    { src: `${M}/swim/team.jpg`, alt: 'The Le Rosey swim team on deck', caption: 'the Le Rosey swim team', ratio: 'aspect-[1290/941]' },
+    { src: `${M}/swim/lake-medals.webp`, alt: 'The team with medals after the 2026 MLS open water relay', caption: 'after the 2026 MLS open water relay', ratio: 'aspect-[4/3]', grow: true },
+  ],
+  [
+    { src: `${M}/loops/reel.jpg`, video: `${M}/swim/reel.mp4`, alt: 'Alan training in an indoor pool in China', caption: 'training in China', ratio: 'aspect-[4/5]' },
+    { src: `${M}/vex/worlds-arena.jpeg`, alt: 'The arena at the VEX Robotics World Championship', caption: 'the VEX World Championship arena', ratio: 'aspect-[4/3]', grow: true },
+  ],
+  [
+    { src: `${M}/vex/team.png`, alt: 'VEX team 15520X with their robot', caption: 'team 15520X', ratio: 'aspect-square' },
+    { src: `${M}/loops/freestyle.jpg`, video: `${M}/loops/freestyle.mp4`, alt: 'Alan swimming freestyle', caption: 'freestyle', ratio: 'aspect-[16/9]' },
+    { src: `${M}/swim/medals-rooftop.png`, alt: 'The swim team with their medals on a rooftop', caption: 'with the swim team', ratio: 'aspect-[4/3]' },
+  ],
 ]
 
 function Goes({ go }: { go: Go[] }) {
@@ -227,7 +252,7 @@ export function Dots() {
         // a slow pulse while nothing is playing
         if (t - calm > 5200) {
           calm = t
-          if (now === 0 || now === OPENING.length - 1 || now === songAt) field.ring()
+          if (now === 0 || now === songAt) field.ring()
         }
       }
       el.style.setProperty('--hit', field.bass.toFixed(3))
@@ -299,22 +324,32 @@ export function Dots() {
           <div className="k-stage">
             {s.src && <Image src={s.src} alt={NAME} fill sizes="(min-width: 768px) 50vw, 100vw" loading={i < 4 ? 'eager' : 'lazy'} />}
             {s.id === 'top' && (
-              <div className="k-text k-open">
+              <div className="k-text">
                 <h1>{NAME}</h1>
-                <p>Education software, AI research and music</p>
+                <p>Student at Institut Le Rosey, Switzerland</p>
               </div>
             )}
-            {s.say && <p className={`k-text k-say ${s.kind === 'blank' ? 'k-open' : ''}`}>{s.say}</p>}
+            {s.say && <p className="k-text k-caption" style={{ '--stand': s.stand } as CSSProperties}>{s.say}</p>}
           </div>
         </section>
       ))}
 
-      <Part name="Education">
-        <Entry name="Institut Le Rosey" when="Expected June 2027" role="International Baccalaureate Diploma Programme" what="Math AA HL, Physics HL, Computer Science HL" />
-      </Part>
+      <section data-scene className="k-statement">
+        <Words text={LINES.code} className="display-soft max-w-[22ch] text-[clamp(2.25rem,5.6vw,5.75rem)]" />
+      </section>
+
+      <section id="education" data-part="Education" data-scene className="k-education">
+        <h2>Education</h2>
+        <h3 className="display">Institut Le Rosey</h3>
+        <dl>
+          {SCHOOL.map(([k, v]) => (
+            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      </section>
 
       <Part name="Experience" entry={entry} index={['Duet', 'Scribe', 'Studious', 'Luduan.ai']}>
-        <Entry name="Duet" when="2026 – Present" role="Founder & Developer" what="A piano and violin practice coach that listens while a child plays." stat="8.5% → 83%" of="error detection rate, across 47 known errors" go={goes('project-duet')}>
+        <Entry name="Duet" when="2026 – Present" role="Founder & Developer" what="A piano and violin practice coach that listens while a child plays. Raised GPT-Audio’s error detection rate from 8.5% to 83.0% across 47 known errors." go={goes('project-duet')}>
           <Shot src={`${M}/projects/duet/practice.jpg`} film={`${M}/projects/duet/practice.mp4`} ar={1.6} />
         </Entry>
         <Entry name="Scribe" when="2025 – Present" role="Lead Developer" what="A study app that turns notes into practice questions, interactive diagrams and guided summaries." stat="8,000+" of="users in 27 countries" go={goes('project2')}>
@@ -323,66 +358,125 @@ export function Dots() {
         <Entry name="Studious" when="September 2023 – Present" role="Lead Developer, team of seven" what="A learning management system that lets teachers set limits on AI assistance for each assignment." go={goes('project1')}>
           <Shot src={`${M}/projects/studious/newton-black-hole.jpg`} film={`${M}/projects/studious/newton-black-hole.mp4`} ar={1.6} />
         </Entry>
-        <Entry name="Luduan.ai" when="2025 – 2026" role="Frontend Engineering Intern" what="Rebuilt 25 pages and 39 components for a learning platform." stat="30+" of="U.S. institutions served" go={[{ label: 'Visit', href: 'https://luduan.ai' }]} />
+        <Entry name="Luduan.ai" when="2025 – 2026" role="Frontend Engineering Intern" what="Rebuilt 25 pages and 39 components for a learning platform serving 30+ U.S. institutions." go={[{ label: 'Visit', href: 'https://luduan.ai' }]} />
       </Part>
 
-      <Part name="Research">
-        <Entry name="Pomona College" when="2024 – 2026" role="Research Assistant to Prof. Feng Xiao" what="Fine-tuned and evaluated AI models to assess second-language pragmatics. Presented at CALICO 2025 and co-authored a forthcoming Cambridge University Press chapter." />
-      </Part>
+      <section id="research" data-part="Research" data-scene className="k-research">
+        <h2 className="display">Research</h2>
+        <div>
+          <header>
+            <h3>Pomona College</h3>
+            <p>Research Assistant to Prof. Feng Xiao, 2024 – 2026</p>
+          </header>
+          <p className="k-lead">Fine-tuned and evaluated AI models on multiple GPUs to assess second-language pragmatics.</p>
+          {PUBLICATIONS.map((p) => (
+            <Line key={p.id} title={p.title} detail={`${p.authors} ${p.venue}`} right={`${p.status}, ${p.date}`} />
+          ))}
+        </div>
+      </section>
 
-      <Part name="Projects" entry={entry} index={['Notate', 'Compiler & Interpreter']}>
-        <Entry name="Notate" when="June 2026 – Present" role="AI music composition tool" what="Lets musicians trade four-bar phrases with the model in a browser." stat="44.3M" of="parameters, trained on two NVIDIA H100 GPUs" go={goes('project-notate')}>
-          <Shot src={`${M}/music-technology/wenda/blossoms.webp`} film={`${M}/music-technology/wenda/performance.mp4#t=40`} ar={1.493} w={78} />
-        </Entry>
-        <Entry name="Compiler & Interpreter" role="C++ / C" what="An optimizing compiler: a recursive parser, interpreter and C code generator around a shared abstract syntax tree." go={[{ label: 'Source code', href: 'https://github.com/alanshen27/brainfuck' }]} />
-      </Part>
+      <section id="projects" data-part="Projects" data-scene className="k-projects">
+        <div className="k-feature">
+          <div>
+            <h2>Projects</h2>
+            <h3 className="display">Notate</h3>
+            <p className="k-role">AI music composition tool, June 2026 – Present</p>
+            <p className="k-what">A 44.3M-parameter Transformer, trained on two NVIDIA H100 GPUs, that lets musicians trade four-bar phrases with it in a browser.</p>
+            <Goes go={goes('project-notate')} />
+          </div>
+          <Shot src={`${M}/music-technology/wenda/blossoms.webp`} film={`${M}/music-technology/wenda/performance.mp4#t=40`} alt="Butterflies in Love with Flowers, a piece in which Notate answers the performer" ar={1.493} />
+        </div>
+        <BigRow title="Compiler" detail="An optimizing compiler and interpreter in C++ and C, built around a shared abstract syntax tree" href="https://github.com/alanshen27/brainfuck" />
+        {MORE.map((p) => (
+          <BigRow key={p.id} title={p.name} detail={p.outcome?.replaceAll(' · ', ', ')} href={`/work#${p.id}`} />
+        ))}
+      </section>
 
-      <Part name="Activities" entry={entry} index={['Violin and piano', 'Songwriting', 'Inkform', 'VEX Robotics', 'Swimming', 'Casa Draga Casa']}>
-        <Entry name="Violin and piano" role="ABRSM Grade 8 in both" what="Selected three times as an orchestra soloist from approximately 200 students.">
-          <Shot src={`${M}/music/orchestra-hall.jpg`} alt="The orchestra in the concert hall" ar={1.5} />
-        </Entry>
+      <section id="activities" data-part="Activities" data-scene className="k-activities">
+        <Drift text="build — compete — research — play —" className="py-6 md:py-10" />
+        <h2 className="k-sr">Activities</h2>
+
+        <div className="k-music">
+          <h3>Music</h3>
+          <p className="display-soft max-w-[24ch] text-[clamp(2rem,4.4vw,4.5rem)]">{MUSIC_INTRO}</p>
+        </div>
+        <Media src={`${M}/site/banner.jpg`} alt="Alan Shen performing violin on stage" ratio="aspect-[4/5] md:aspect-[21/9]" position="35% center" travel={0.16} sizes="100vw" />
+        <div className="k-three">
+          <Media src={`${M}/music/violin-performance.png`} alt="Alan playing violin on a dark stage" caption="solo" ratio="aspect-[4/5]" position="35% center" sizes="33vw" />
+          <Media src={`${M}/music/orchestra-ensemble.jpg`} alt="Alan with the orchestra ensemble" caption="orchestra" ratio="aspect-[4/5]" sizes="33vw" />
+          <Media src={`${M}/music/violin-group.png`} alt="Close-up of Alan playing violin" caption="playing violin" ratio="aspect-[4/5]" position="13% center" zoom={1.2} sizes="33vw" />
+        </div>
         <div id="song" data-scene className="k-song">
-          <Entry name="Songwriting" role={`${SONG.title}, single`}>
+          <div>
+            <h4 className="display">{SONG.title}</h4>
+            <p className="k-role">Single, written and performed as {SONG.artist}</p>
             <button type="button" onClick={toggle} className="k-start">{play}</button>
             <Goes go={SONG.links.slice(0, 2).map((l) => ({ label: l.label, href: l.href }))} />
-          </Entry>
-        </div>
-        <Entry name="Inkform" role="Music and technology" go={[{ label: 'Read more', href: '/music-technology' }]}>
-          <Shot src={`${M}/dots/inkform.jpg`} film={`${M}/dots/inkform.mp4`} ar={1.54} w={78} />
-        </Entry>
-        <Entry name="VEX Robotics" when="September 2025 – Present" role="Engineer & Programmer, team 15520X" what="Excellence Award at Alpine Robo Games 2026, qualifying for the World Championship.">
-          <div className="k-pair">
-            <Shot src={`${M}/loops/driver.jpg`} film={`${M}/vex/driver.mp4`} alt="The robot on the field" ar={1.333} w={50} />
-            <Shot src={`${M}/vex/worlds-arena.jpeg`} alt="The World Championship arena" ar={1.333} w={50} />
           </div>
-        </Entry>
-        <Entry name="Swimming" when="September 2023 – Present" role="Le Rosey swim team" stat={String(SWIM_MEDAL_TOTAL)} of="medals, and team MVP three times">
-          <Shot src={`${M}/loops/freestyle.jpg`} film={`${M}/loops/freestyle.mp4`} ar={1.778} />
-        </Entry>
-        <Entry name="Casa Draga Casa" when="March – June 2025" role="Student volunteer" what="Helped build homes with ten classmates near Oradea, Romania.">
-          <Shot src={`${M}/service/romania-housing.png`} alt="The volunteers on the building site" ar={1.778} w={78} />
-        </Entry>
-      </Part>
+        </div>
+        <div className="k-ink">
+          <Shot src={`${M}/dots/inkform.jpg`} film={`${M}/dots/inkform.mp4`} alt="Inkform in performance" ar={1.54} />
+          <div>
+            <h4>Inkform</h4>
+            <p className="k-role">Music and technology</p>
+            <Goes go={[{ label: 'Read more', href: '/music-technology' }]} />
+          </div>
+        </div>
 
-      <Part name="Awards">
-        <ul className="k-awards">
-          {AWARDS.map((a) => (
-            <li key={a.name}>
-              <h3>{a.name}</h3>
-              <p className="k-when">{a.year}</p>
-              <p className="k-role">{a.place}</p>
-            </li>
-          ))}
-        </ul>
-        <Shot src={`${M}/hackathons/hackharvard-china-team.jpg`} alt="The Scribe team on stage at HackHarvard China" ar={1.5} />
-        <Goes go={[{ label: 'Full record', href: '/path' }]} />
-      </Part>
+        <div className="k-sport">
+          <div>
+            <h3>Robotics</h3>
+            <p className="k-role">Engineer and programmer, VEX team 15520X, September 2025 – Present</p>
+            <p className="k-what">Excellence Award at Alpine Robo Games 2026, qualifying for the World Championship.</p>
+          </div>
+          <div>
+            <h3>Swimming</h3>
+            <p className="k-role">Le Rosey swim team, September 2023 – Present</p>
+            <p className="k-what">{SWIM_MEDAL_TOTAL} medals, team MVP three times and one school record.</p>
+          </div>
+        </div>
+        <Masonry columns={WALL} />
+
+        <div className="k-service">
+          <h3>Service</h3>
+          <Media src={`${M}/service/romania-housing.png`} alt="Volunteers wearing hard hats at a housing construction site near Oradea, Romania" caption="with the housing volunteers near Oradea, Romania, 2025" ratio="aspect-[16/9] md:aspect-[21/8]" sizes="100vw" />
+          <div className="mt-8">
+            {VOLUNTEERING.map((v) => (
+              <Line key={v.id} date={`${v.start} – ${v.end}`} title={v.organization} detail={SERVICE[v.id]} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="awards" data-part="Awards" data-scene className="k-awards">
+        <div className="k-win">
+          <Image src={`${M}/hackathons/hackharvard-win.jpg`} alt="Alan holding a certificate in front of the HackHarvard backdrop" fill sizes="(min-width: 768px) 42vw, 100vw" />
+        </div>
+        <div>
+          <h2>Awards</h2>
+          <ul>
+            {AWARDS.map((a) => {
+              const [title, ...place] = a.title.replace(' | ', ', ').split(' — ')
+              return (
+                <li key={a.id}>
+                  <Fade>
+                    <span>{title}</span>
+                    <small>{[...place, a.date].filter(Boolean).join(', ')}</small>
+                  </Fade>
+                </li>
+              )
+            })}
+          </ul>
+          <Goes go={[{ label: 'Full record', href: '/path' }]} />
+        </div>
+      </section>
 
       <section id="contact" data-part="Contact" data-scene className="k-scene k-end">
         <div className="k-stage">
           <Image src={`${M}/cutouts/violinist.png`} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" />
           <div className="k-text">
-            <h2 className="k-last">{NAME}</h2>
+            <h2 className="k-sr">Contact</h2>
+            <a href={`mailto:${EMAIL}`} className="display k-last">Say hello.</a>
             <p className="k-go">
               <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
               {SOCIAL_LINKS.slice(0, 2).map((l) => (
@@ -397,7 +491,9 @@ export function Dots() {
 }
 
 const CSS = `
-.k { --red: #ff2a1f; --gut: max(20px, 3.2vw); position: relative; z-index: 0; background: #000; color: #f4f4f4; font-family: var(--font-isans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.k { --red: #ff2a1f; --color-bg: #000; --color-bg-elevated: #141414; --color-ink: #f4f4f4; --color-ink-soft: #c6c6c6; --color-ink-faint: #a8a8a8; --color-line: #3c3c3c; --color-mist: #111; --gut: max(20px, 3.2vw); position: relative; z-index: 0; background: #000; color: #f4f4f4; font-family: var(--font-isans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  /* the old site's small labels, a little larger here */
+.k .label { font-size: 1rem; }
 .k ::selection { background: var(--red); color: #fff; }
 .k a, .k button { color: inherit; }
 .k :focus-visible { outline: 2px solid var(--red); outline-offset: 5px; border-radius: 4px; }
@@ -422,30 +518,79 @@ const CSS = `
 .k-long { height: 230svh; }
 .k-end { height: 200svh; }
 .k-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.k-stage img { object-fit: contain; object-position: 80% 50%; }
+.k-stage img { object-fit: contain; padding: 9svh 0 14svh; }
 .k-on .k-stage img { visibility: hidden; }
-.k-text { position: absolute; left: var(--gut); right: var(--gut); bottom: max(5.5svh, 28px); }
+.k-text { position: absolute; left: var(--gut); right: var(--gut); bottom: max(5svh, 28px); }
 .k-on .k-text { position: fixed; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
 .k-on .k-here .k-text { opacity: 1; visibility: visible; transition: opacity .6s .25s, visibility 0s .25s; }
-.k-open { inset: 0; display: grid; place-content: center; text-align: center; }
-.k h1, .k-last, .k-part h2, .k-stat b { font-family: var(--font-doto), monospace; font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: -.045em; line-height: .9; }
+.k h1, .k-side h2, .k-stat b { font-family: var(--font-doto), monospace; font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: -.045em; line-height: .9; }
 .k h1 { font-size: clamp(3rem, 5.6vw, 6.5rem); }
-.k-open p { margin-top: 1.3rem; font-size: clamp(1.05rem, 1.3vw, 1.35rem); color: #d8d8d8; }
-.k-say { font-size: clamp(1.9rem, 4vw, 4.6rem); font-weight: 600; line-height: 1.04; letter-spacing: -.035em; }
-.k-last { font-size: min(15.5vw, 38svh); margin-left: -.03em; }
+.k h1 + p { margin-top: 1rem; font-size: clamp(1.05rem, 1.3vw, 1.35rem); color: #d8d8d8; }
+.k-caption { left: calc(var(--stand) * 100%); right: auto; transform: translateX(-50%); white-space: nowrap; font-size: clamp(1.1rem, 1.35vw, 1.45rem); }
+.k .k-last { display: block; line-height: 1.06; font-size: min(18vw, 40svh); margin-left: -.03em; transition: color .3s; }
+.k-last:hover { color: var(--red) !important; }
+.k-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* the sections: each has its own face */
+.k > section:not(.k-scene) { position: relative; scroll-margin-top: 3.4rem; }
+.k-scene + .k-statement, .k-awards { background: #000; }
+.k-statement { padding: 26svh var(--gut) 30svh; }
+.k h3, .k h4 { font-weight: 600; letter-spacing: -.035em; line-height: 1.05; text-wrap: balance; }
+.k h3.display, .k h4.display { font-weight: 500; letter-spacing: -.045em; line-height: .86; }
+
+.k-education { padding: 6rem var(--gut) 22svh; }
+.k-education h2, .k-projects h2 { font-size: clamp(1.3rem, 1.8vw, 2rem); font-weight: 500; letter-spacing: -.02em; color: var(--red); }
+.k-education h3 { margin: 1.2rem 0 0 -.04em; font-size: clamp(3.9rem, 13.6vw, 16rem); }
+.k-education dl { margin-top: 5svh; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem 2rem; }
+.k-education dt { color: #a8a8a8; }
+.k-education dd { margin-top: .2rem; font-size: clamp(1.1rem, 1.4vw, 1.5rem); line-height: 1.3; }
+
+.k-research { --color-ink: #0e0e0d; --color-ink-soft: #45453f; --color-ink-faint: #63635d; --color-line: #c9c9c2; background: #f4f4f1; color: #0e0e0d; padding: 7rem var(--gut) 16svh; display: grid; grid-template-columns: 5fr 7fr; gap: 3rem; }
+.k-research h2 { font-size: clamp(4rem, 9.4vw, 11rem); margin-left: -.04em; }
+.k-research h3 { font-size: clamp(1.5rem, 2vw, 2.3rem); }
+.k-research header p { margin-top: .3rem; font-size: 1.15rem; }
+.k-lead { margin: 2rem 0 4rem; font-size: clamp(1.6rem, 2.7vw, 3.1rem); line-height: 1.12; letter-spacing: -.03em; }
+
+.k-projects { padding: 16svh var(--gut) 14svh; }
+.k-feature { display: grid; grid-template-columns: 5fr 7fr; gap: 3vw; align-items: end; margin-bottom: 14svh; }
+.k-feature h3 { margin: 1rem 0 1.6rem -.04em; font-size: clamp(4.5rem, 10vw, 12rem); }
+
+.k-activities { padding-bottom: 20svh; }
+.k-music { padding: 12svh var(--gut) 9svh; }
+.k-music h3, .k-sport h3, .k-service h3, .k-awards h2 { font-size: clamp(2.2rem, 4vw, 4.6rem); }
+.k-music h3 { margin-bottom: 1.6rem; }
+.k-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 12px var(--gut) 0; }
+.k-song { height: 118svh; display: flex; align-items: end; }
+/* the dots stand behind the page, so words that pass over them carry their own black */
+.k-song > div { flex: 1; padding: 14svh var(--gut) 0; background: linear-gradient(#0000, #000 14svh); }
+.k .k-song h4 { line-height: 1.06; font-size: clamp(4rem, 11vw, 13rem); margin-left: -.04em; }
+.k-ink { background: #000; padding: 20svh var(--gut) 0; display: grid; grid-template-columns: 62vw 1fr; gap: 3vw; align-items: center; }
+.k-ink h4 { font-size: clamp(2rem, 3.4vw, 4rem); }
+.k-sport { padding: 24svh var(--gut) 7svh; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.k-sport + div { padding: 0 var(--gut); }
+.k-service { padding: 22svh var(--gut) 0; }
+.k-service h3 { margin-bottom: 1.8rem; text-align: right; }
+
+.k-awards { display: grid; grid-template-columns: 42vw 1fr; gap: 4vw; padding-right: var(--gut); }
+.k-win { position: sticky; top: 0; height: 100svh; }
+.k-win img { object-fit: cover; object-position: 54% 50%; }
+.k-awards > div + div { padding: 7rem 0 16svh; }
+.k-awards h2 { font-weight: 600; letter-spacing: -.035em; margin-bottom: 6svh; }
+.k-awards li { padding: 1.15rem 0; font-size: clamp(1.25rem, 1.75vw, 2rem); font-weight: 500; line-height: 1.2; letter-spacing: -.02em; }
+.k-awards small { display: block; margin-top: .2rem; font-size: 1.05rem; font-weight: 400; letter-spacing: 0; color: #a8a8a8; }
 
 /* the resume */
 .k-part { position: relative; display: grid; grid-template-columns: 27vw minmax(0, 1fr); padding: 0 var(--gut) 24svh; scroll-margin-top: 4.5rem; }
 .k-part::before { content: ''; grid-column: 1 / -1; height: 1px; background: #ffffff59; margin-bottom: 4.5svh; }
 .k-side { z-index: 1; position: sticky; top: calc(4.5rem + 4.5svh); align-self: start; }
-.k-part h2 { font-size: 3.7vw; }
+.k-side h2 { font-size: 3.7vw; }
 .k-side ul { margin-top: 1.5rem; display: grid; gap: .1rem; justify-items: start; font-size: 1.1rem; }
 .k-side a { display: block; padding: .3rem 0; opacity: .6; transition: opacity .3s; }
 .k-side a:hover, .k-side a[aria-current] { opacity: 1; }
 .k-side a[aria-current] { box-shadow: inset 0 -2px var(--red); }
 .k-entry { scroll-margin-top: calc(4.5rem + 4.5svh); }
 .k-entries { display: grid; gap: 17svh; }
-.k-entry header, .k-awards li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 2rem; }
+.k-entry header { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 2rem; }
 .k-part h3 { font-size: clamp(1.9rem, 3.3vw, 3.9rem); font-weight: 600; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
 .k-when, .k-role { font-size: clamp(1.05rem, 1.3vw, 1.4rem); line-height: 1.4; }
 .k-role { margin-top: .5rem; grid-column: 1 / -1; }
@@ -458,12 +603,6 @@ const CSS = `
 .k-shot { position: relative; width: var(--w); aspect-ratio: var(--ar); overflow: hidden; }
 .k-entry .k-shot { margin-top: 2.2rem; }
 .k-shot img, .k-shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.k-pair { display: flex; gap: 12px; }
-.k-song { min-height: 92svh; display: flex; align-items: end; }
-/* the dots stand behind the page, so words that pass over them carry their own black */
-.k-song .k-entry { flex: 1; margin: 0 calc(var(--gut) * -1) 0 calc(-27vw - var(--gut)); padding: 12svh var(--gut) 0 calc(27vw + var(--gut)); background: linear-gradient(#0000, #000 12svh); }
-.k-part:has(+ .k-end) { background: #000; }
-.k-awards { display: grid; gap: 4.5svh; }
 .k-start { margin-top: 1.4rem; min-width: 8.5rem; padding: .85rem 1.8rem; border-radius: 99px; background: var(--red); color: #fff !important; font-size: 1.15rem; font-weight: 600; cursor: pointer; transform: scale(calc(1 + var(--hit, 0) * .05)); }
 
 @media (max-width: 767px) {
@@ -473,15 +612,19 @@ const CSS = `
   .k-part { display: block; padding-bottom: 16svh; scroll-margin-top: 6rem; }
   .k-side { position: static; margin-bottom: 5svh; }
   .k-side ul { display: none; }
-  .k-part h2 { font-size: 13.5vw; }
+  .k-side h2 { font-size: 13.5vw; }
   .k-entries { gap: 12svh; }
-  .k-entry header, .k-awards li { grid-template-columns: 1fr; }
+  .k-entry header { grid-template-columns: 1fr; }
   .k-when { order: 3; }
   .k-shot { width: 100%; }
-  .k-song .k-entry { margin-left: calc(var(--gut) * -1); padding-left: var(--gut); }
-  .k-pair { display: grid; }
-  .k-pair .k-shot + .k-shot { margin-top: 0; }
-  .k-say:not(.k-open) { top: 10svh; bottom: auto; }
+  .k-caption { left: 0; right: 0; transform: none; text-align: center; }
+  .k-education dl { grid-template-columns: 1fr 1fr; }
+  .k-research, .k-feature, .k-ink, .k-sport, .k-awards { grid-template-columns: minmax(0, 1fr); }
+  .k-research h2 { font-size: 21vw; }
+  .k-sport { gap: 2.5rem; }
+  .k-awards { padding-right: 0; }
+  .k-win { position: relative; height: 110vw; }
+  .k-awards > div + div { padding: 0 var(--gut) 14svh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .k-on .k-text, .k-on .k-here .k-text, .k-field { transition: none; }
