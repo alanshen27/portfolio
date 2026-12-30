@@ -1,5 +1,5 @@
 /**
- * One sheet of dots the size of the screen, for the opening, the song and the ending. Each dot takes its size from the
+ * One sheet of dots the size of the screen, for the opening, the song, the awards and the ending. Each dot takes its size from the
  * picture under it, flies to the next one when the page moves on, and closes up into the photo as the page is scrolled.
  */
 
@@ -7,12 +7,12 @@ export type Kind = 'blank' | 'figure' | 'spectrum'
 export type Source = {
   kind: Kind
   img?: HTMLImageElement | null
-  /** bright enough already to be read as dots */
-  bright?: boolean
-  /** one of the opening's figures, and where it stands across the screen, 0 to 1 */
+  /** set in red dots, in place of a picture */
+  word?: string
+  /** a figure that stands at the foot of the screen, and where it stands across the screen, 0 to 1 */
   scrub?: boolean
   stand?: number
-  /** a figure that closes up from dots into the photo with `scrub` */
+  /** the figure at the end, behind the words */
   reveal?: boolean
   /** how the dots leave for this picture: thrown out, spun, or dropped */
   move?: 0 | 1 | 2
@@ -30,7 +30,7 @@ uniform vec4 uRA, uRB, uKA, uKB; // where each picture lies; and its kind, how c
 uniform vec2 uTA, uTB, uTilt;
 uniform vec3 uRing[4];
 uniform float uSpec[${BANDS}];
-out vec2 vUv; out float vR, vClear, vLit, vWhich;
+out vec2 vUv; out float vR, vClear, vLit, vWhich, vRed;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -52,12 +52,16 @@ vec3 look(sampler2D s, vec4 r, vec4 k, vec2 ts, vec2 px, float h) {
     return vec3(clamp(l, 0., 1.), 0., l);
   }
   vec2 uv = (px - r.xy) / r.zw;
+  // around a word, a few dots come and go
+  float stray = k.w * step(.955, h) * pow(.5 + .5 * sin(uT * (.7 + fract(h * 91.)) + h * 900.), 3.) * .5;
+  if (k.w > .5 && (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.)) return vec3(stray, 0., 0.);
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return vec3(0.);
   vec4 c = textureLod(s, uv, max(0., log2(ts.x / r.z * uCell)));
   float l = dot(c.rgb, vec3(.3, .59, .11));
   l = clamp(pow(l, .85) * 1.2, 0., 1.);
-  if (k.x > 2.1) l = pow(l, 1.8) + c.a * .04; // a picture that is bright already
-  else if (k.x > 1.5) l = clamp(l * 1.25 + c.a * .05, 0., 1.);
+  // a swell runs through a word
+  if (k.w > .5) return vec3(max(stray, l * (.66 + .34 * sin(px.x * .011 + px.y * .006 - uT * 2.2))), 0., 0.);
+  if (k.x > 1.5) l = clamp(l * 1.25 + c.a * .05, 0., 1.);
   float f = 1. - k.z * smoothstep(.4, .74, px.y / uRes.y);
   // one dot after another closes up into the picture
   return vec3(l * f, smoothstep(h * .6, h * .6 + .4, k.y) * smoothstep(h * .55, h * .55 + .4, f) * smoothstep(0., .1, c.a), c.a * f);
@@ -78,6 +82,7 @@ void main() {
   vec3 v = mix(a, b, q);
   vWhich = step(.5, q);
   float figure = mix(step(1.5, uKA.x), step(1.5, uKB.x), q);
+  vRed = mix(uKA.w, uKB.w, q);
   float clear = v.y * (1. - smoothstep(0., .25, air));
 
   // rings run out from each beat and each tap, and break the picture up as they pass
@@ -120,7 +125,7 @@ void main() {
 
 const FRAG = `#version 300 es
 precision highp float;
-in vec2 vUv; in float vR, vClear, vLit, vWhich;
+in vec2 vUv; in float vR, vClear, vLit, vWhich, vRed;
 uniform sampler2D uA, uB;
 uniform vec4 uRA, uRB;
 uniform float uCell, uDpr;
@@ -130,7 +135,7 @@ void main() {
   float px = 1. / (uCell * uDpr);
   float a = 1. - smoothstep(vR - px, vR + px * .5, length(c));
   if (a <= 0.) discard;
-  vec3 col = vec3(.96) * vLit;
+  vec3 col = mix(vec3(.96), vec3(1., .165, .12), vRed * smoothstep(.2, .4, vLit)) * vLit;
   if (vClear > 0.) {
     vec2 uv = vUv + c * uCell / (vWhich < .5 ? uRA.zw : uRB.zw);
     vec3 t = vWhich < .5 ? texture(uA, uv).rgb : texture(uB, uv).rgb;
@@ -165,9 +170,6 @@ export class DotField {
   private tilt = { x: 0, y: 0 }
   spec = new Float32Array(BANDS)
   bass = 0
-  /** how far the page has been scrolled through the present figure, 0 to 1 */
-  scrub = 0
-  private eased = 0
   private run: Source[] | null = null
   private pos = 0
   private want = 0
@@ -230,7 +232,7 @@ export class DotField {
     this.count = cols * rows
   }
 
-  /** Puts a picture up on its own, for the song and the ending. */
+  /** Puts a picture up on its own, for the song. */
   show(s: Source) {
     this.run = this.from = null
     this.to = s
@@ -252,18 +254,34 @@ export class DotField {
   private hold(s: Source | null): Held {
     const had = s && this.held.get(s)
     if (had) return had
-    if (!s?.img?.complete || !s.img.naturalWidth) return this.blank
+    const pic = s?.word ? this.spell(s.word) : s?.img
+    if (!s || !pic || (pic instanceof HTMLImageElement && !(pic.complete && pic.naturalWidth))) return this.blank
     const { gl } = this
     const tex = gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D, tex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.img)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic)
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    const held = { tex, w: s.img.naturalWidth, h: s.img.naturalHeight }
+    const held = pic instanceof HTMLImageElement ? { tex, w: pic.naturalWidth, h: pic.naturalHeight } : { tex, w: pic.width, h: pic.height }
     this.held.set(s, held)
     return held
+  }
+
+  /** A word drawn white, trimmed to its own edges. */
+  private spell(word: string) {
+    const c = document.createElement('canvas')
+    const x = c.getContext('2d')!
+    const font = `700 400px ${getComputedStyle(this.cv).fontFamily}`
+    x.font = font
+    const m = x.measureText(word)
+    c.width = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight)
+    c.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)
+    x.font = font
+    x.fillStyle = '#fff'
+    x.fillText(word, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent)
+    return c
   }
 
   private place(s: Source | null, t: Held): [number, number, number, number] {
@@ -271,6 +289,10 @@ export class DotField {
     const ar = t.w / t.h
     const tall = W < H
     if (s?.kind !== 'figure') return [0, 0, W, H]
+    if (s.word) {
+      const w = Math.min(W * 0.84, H * (tall ? 0.36 : 0.54) * ar)
+      return [(W - w) / 2, H * (tall ? 0.37 : 0.41) - w / ar / 2, w, w / ar]
+    }
     if (s.scrub) {
       // cut off at the foot, so it stands on the edge of the screen, and leaves the words their half
       const w = tall ? Math.min(H * 0.64 * ar, W * 1.12) : Math.min(H * 0.92 * ar, W * 0.5)
@@ -281,7 +303,7 @@ export class DotField {
     return [tall ? W * 0.52 - w / 2 : W * 0.66 - w / 2, tall ? H * 0.12 : H * 0.03, w, h]
   }
 
-  /** The opening, tied to the scroll alone: `at` is which picture, and how far through it. */
+  /** A run of pictures tied to the scroll alone: `at` is which picture, and how far through it. */
   follow(run: Source[], at: number) {
     if (this.run !== run || Math.abs(at - this.pos) > 1.6) this.pos = at
     this.run = run
@@ -302,10 +324,7 @@ export class DotField {
       // the last picture breaks up into dots, they gather into a silhouette, and it closes up into the photo
       this.p = this.still ? 1 : Math.min(1, Math.max(0, u / 0.3))
       clearFrom = this.from?.scrub ? 1 : 0
-      clear = !this.to.scrub ? 0 : this.still ? 1 : ramp(u, 0.36, 0.7)
-    } else {
-      this.eased += (this.scrub - this.eased) * (1 - Math.exp(-dt * 11))
-      if (this.to?.reveal) clear = this.still ? 1 : this.eased
+      clear = !(this.to.scrub || this.to.reveal) ? 0 : this.still ? 1 : ramp(u, 0.36, 0.7)
     }
     for (const r of this.rings) if (r.t >= 0 && (r.t += dt) > 3) r.t = -1
     const ease = 1 - Math.exp(-dt * 5)
@@ -322,8 +341,8 @@ export class DotField {
       gl.bindTexture(gl.TEXTURE_2D, t.tex)
       gl.uniform4fv(at[`uR${k}`], this.place(s, t))
       gl.uniform2f(at[`uT${k}`], t.w, t.h)
-      const kind = s ? KIND[s.kind] + (s.bright ? 0.3 : 0) : 0
-      gl.uniform4f(at[`uK${k}`], kind, i ? clear : clearFrom, s?.reveal ? 1 : 0, 0)
+      const kind = s ? KIND[s.kind] : 0
+      gl.uniform4f(at[`uK${k}`], kind, i ? clear : clearFrom, s?.reveal ? 1 : 0, s?.word ? 1 : 0)
     })
     gl.uniform2f(at.uRes, W, H)
     gl.uniform1f(at.uCell, this.cell)

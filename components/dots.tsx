@@ -4,10 +4,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { AWARDS, EMAIL, LINES, MUSIC_INTRO, MUSIC_RELEASES, NAME, PROJECTS, PUBLICATIONS, SOCIAL_LINKS, SWIM_MEDAL_TOTAL, VOLUNTEERING } from '@/app/data'
-import { BigRow, Drift, Fade, Line } from './beats'
+import { BigRow, Drift, Line } from './beats'
 import { Masonry, type Tile } from './masonry'
 import { Media } from './media'
-import { BANDS, DotField, ramp, type Source } from './dots-field'
+import { BANDS, DotField, type Source } from './dots-field'
 
 const SONG = MUSIC_RELEASES[0]
 const M = '/media'
@@ -23,6 +23,20 @@ const OPENING: (Omit<Source, 'img'> & { id: string; src?: string; say?: string }
   { id: 'top', kind: 'blank' },
   { id: 'a1', kind: 'figure', scrub: true, stand: 0.74, src: `${M}/dots/stage.webp`, move: 0, say: LINES.code },
   { id: 'a2', kind: 'figure', scrub: true, stand: 0.27, src: `${M}/cutouts/soloist.png`, move: 1, say: LINES.systems },
+]
+
+/** The awards by result, each one spelled out in dots. */
+const award = (id: string, title?: string, note?: string) => {
+  const a = AWARDS.find((x) => x.id === id)!
+  return { id, title: title ?? a.title.split(' — ')[0], note: [note, title?.includes('20') || a.title.split(' — ')[0].endsWith(a.date ?? '-') ? '' : a.date].filter(Boolean).join(', ') }
+}
+const RESULTS = [
+  { word: '1st', of: [award('award1', undefined, 'Best Overall Hack, with Scribe'), award('award-pku', 'AI pitch competition', 'Stanford Center at Peking University'), award('award-lgt', 'School entrepreneurship competition', 'Sponsored by LGT')] },
+  { word: '2nd', of: [award('award5')] },
+  { word: '3rd', of: [award('award-hackmit', undefined, 'Education Track, and the Outstanding Impact Award'), award('award3', undefined, 'Coding track')] },
+  { word: 'Invited', of: [award('award2', undefined, 'Compile the Decade')] },
+  { word: 'Gold', of: [award('award4', 'USACO', '1000 / 1000 in the Silver contest')] },
+  { word: 'Worlds', of: [award('award-vex', 'Excellence Award, Alpine Robo Games 2026', 'Qualified for the VEX World Championship')] },
 ]
 
 const PARTS = ['Education', 'Experience', 'Research', 'Projects', 'Activities', 'Awards', 'Contact']
@@ -170,9 +184,22 @@ export function Dots() {
       }
     }, { rootMargin: '15% 0px' })
     el.querySelectorAll('video').forEach((v) => seen.observe(v))
+    // the pictures in the page come up as dots that grow until they meet
+    const grow = new IntersectionObserver((all) => {
+      for (const { target, isIntersecting } of all) {
+        if (!isIntersecting) continue
+        target.classList.add('k-grown')
+        grow.unobserve(target)
+      }
+    }, { threshold: 0.25 })
+    if (!still) el.querySelectorAll('.k-shot, figure > div').forEach((f) => {
+      f.classList.add('k-sown')
+      grow.observe(f)
+    })
     return () => {
       removeEventListener('scroll', onScroll)
       seen.disconnect()
+      grow.disconnect()
     }
   }, [])
 
@@ -192,7 +219,13 @@ export function Dots() {
     const songAt = scenes.findIndex((s) => s.id === 'song')
     const endAt = scenes.length - 1
     const song: Source = { kind: 'spectrum' }
-    const end: Source = { kind: 'figure', reveal: true, img: scenes[endAt].querySelector('img') }
+    // him, each result, then the ending, so that the dots of one become the next
+    const prizeAt = endAt - RESULTS.length - 1
+    const prizes: Source[] = [
+      { kind: 'figure', scrub: true, stand: 0.27, img: scenes[prizeAt].querySelector('img') },
+      ...RESULTS.map((r, i): Source => ({ kind: 'figure', word: r.word, move: ([0, 1, 2] as const)[i % 3] })),
+      { kind: 'figure', reveal: true, move: 1, img: scenes[endAt].querySelector('img') },
+    ]
     let now = -1
     let hidden = 0 // when the sheet of dots went out of sight
 
@@ -202,15 +235,15 @@ export function Dots() {
       let i = 0
       at.forEach((b, n) => { if (b.top <= mid && (n !== songAt || b.bottom > mid)) i = n })
       const u = (mid - at[i].top) / at[i].height
-      if (i < run.length) field.follow(run, i + Math.min(0.999, Math.max(0, u)))
-      if (i === endAt) field.scrub = ramp(u, 0.34, 0.68)
+      const through = Math.min(0.999, Math.max(0, u))
+      if (i < run.length) field.follow(run, i + through)
+      if (i >= prizeAt) field.follow(prizes, i - prizeAt + through)
       if (i === now) return
       now = i
       scenes.forEach((s, n) => s.classList.toggle('k-here', n === i))
-      const dots = i < run.length || i === songAt || i === endAt
+      const dots = i < run.length || i === songAt || i >= prizeAt
       el.classList.toggle('k-plain', !dots)
       if (i === songAt) field.show(song)
-      if (i === endAt) field.show(end)
       hidden = dots ? 0 : hidden || performance.now()
     }
 
@@ -444,27 +477,26 @@ export function Dots() {
         </div>
       </section>
 
-      <section id="awards" data-part="Awards" data-scene className="k-awards">
-        <div className="k-win">
-          <Image src={`${M}/hackathons/hackharvard-win.jpg`} alt="Alan holding a certificate in front of the HackHarvard backdrop" fill sizes="(min-width: 768px) 42vw, 100vw" />
+      <section id="awards" data-part="Awards" className="k-awards">
+        <div data-scene className="k-scene k-long">
+          <div className="k-stage" style={{ '--stand': 0.27 } as CSSProperties}>
+            <Image src={`${M}/dots/win.webp`} alt="Alan with his HackHarvard China medal and certificate" fill sizes="(min-width: 768px) 50vw, 100vw" />
+            <h2 className="display k-text">Awards</h2>
+          </div>
         </div>
-        <div>
-          <h2>Awards</h2>
-          <ul>
-            {AWARDS.map((a) => {
-              const [title, ...place] = a.title.replace(' | ', ', ').split(' — ')
-              return (
-                <li key={a.id}>
-                  <Fade>
-                    <span>{title}</span>
-                    <small>{[...place, a.date].filter(Boolean).join(', ')}</small>
-                  </Fade>
-                </li>
-              )
-            })}
-          </ul>
-          <Goes go={[{ label: 'Full record', href: '/path' }]} />
-        </div>
+        {RESULTS.map((r) => (
+          <div key={r.word} data-scene className="k-scene k-result">
+            <div className="k-stage">
+              <h3 className="k-word">{r.word}</h3>
+              <ul className="k-text">
+                {r.of.map((a) => (
+                  <li key={a.id}>{a.title}{a.note && <small>{a.note}</small>}</li>
+                ))}
+                {r === RESULTS.at(-1) && <li><Goes go={[{ label: 'Full record', href: '/path' }]} /></li>}
+              </ul>
+            </div>
+          </div>
+        ))}
       </section>
 
       <section id="contact" data-part="Contact" data-scene className="k-scene k-end">
@@ -498,7 +530,8 @@ const CSS = `
 .k-on.k-plain .k-field { opacity: 0; }
 
 .k-bar { position: fixed; z-index: 5; inset: 0 0 auto; padding: max(12px, 1.7svh) var(--gut); display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; font-size: 1rem; font-weight: 500; }
-.k-bar.k-solid { background: #000; }
+/* a hair short of solid: behind a solid bar Chromium stops repainting as tall a strip at the foot of the canvas */
+.k-bar.k-solid { background: #000000fc; }
 .k-bar a, .k-play { padding: .5rem 0; }
 .k-name, .k-parts { transition: opacity .3s, visibility .3s; }
 .k-off { opacity: 0; visibility: hidden; }
@@ -519,8 +552,8 @@ const CSS = `
 .k-text { position: absolute; left: var(--gut); right: var(--gut); bottom: max(5svh, 28px); }
 .k-on .k-text { position: fixed; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
 .k-on .k-here .k-text { opacity: 1; visibility: visible; transition: opacity .6s .25s, visibility 0s .25s; }
-.k h1, .k-side h2, .k-stat b { font-family: var(--font-doto), monospace; font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: -.045em; line-height: .9; }
-.k h1 { font-size: clamp(3rem, 5.6vw, 6.5rem); }
+.k-side h2, .k-stat b, .k .k-word, .k-activities > div:first-child .display { font-family: var(--font-doto), monospace; font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: -.045em; line-height: .9; }
+.k h1 { font-size: clamp(3.2rem, 6.4vw, 7.4rem); font-weight: 600; letter-spacing: -.05em; line-height: .95; }
 .k h1 + p { margin-top: 1rem; font-size: clamp(1.05rem, 1.3vw, 1.35rem); color: #d8d8d8; }
 .k .k-say { right: auto; width: 47vw; font-size: clamp(2rem, 4.1vw, 5rem); font-weight: 500; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
 .k .k-beside { left: 55vw; width: 41vw; }
@@ -530,7 +563,7 @@ const CSS = `
 
 /* the sections: each has its own face */
 .k > section:not(.k-scene) { position: relative; scroll-margin-top: 3.4rem; }
-.k-education, .k-awards { background: #000; }
+.k-education, .k-service { background: #000; }
 .k h3, .k h4 { font-weight: 600; letter-spacing: -.035em; line-height: 1.05; text-wrap: balance; }
 .k h3.display, .k h4.display { font-weight: 500; letter-spacing: -.045em; line-height: .86; }
 
@@ -551,11 +584,10 @@ const CSS = `
 .k-feature { display: grid; grid-template-columns: 5fr 7fr; gap: 3vw; align-items: end; margin-bottom: 14svh; }
 .k-feature h3 { margin: 1rem 0 1.6rem -.04em; font-size: clamp(4.5rem, 10vw, 12rem); }
 
-.k-activities { padding-bottom: 20svh; }
 .k-music { padding: 12svh var(--gut) 9svh; }
-.k-music h3, .k-sport h3, .k-service h3, .k-awards h2 { font-size: clamp(2.2rem, 4vw, 4.6rem); }
+.k-music h3, .k-sport h3, .k-service h3 { font-size: clamp(2.2rem, 4vw, 4.6rem); }
 .k-music h3 { margin-bottom: 1.6rem; }
-.k-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 12px var(--gut) 0; }
+.k-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 12px var(--gut) 0; background: #000; }
 .k-song { height: 118svh; display: flex; align-items: end; }
 /* the dots stand behind the page, so words that pass over them carry their own black */
 .k-song > div { flex: 1; padding: 14svh var(--gut) 0; background: linear-gradient(#0000, #000 14svh); }
@@ -564,20 +596,28 @@ const CSS = `
 .k-ink h4 { font-size: clamp(2rem, 3.4vw, 4rem); }
 .k-sport { padding: 24svh var(--gut) 7svh; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
 .k-sport + div { padding: 0 var(--gut); }
-.k-service { padding: 22svh var(--gut) 0; }
+.k-service { padding: 22svh var(--gut) 20svh; }
 .k-service h3 { margin-bottom: 1.8rem; text-align: right; }
 
-.k-awards { display: grid; grid-template-columns: 42vw 1fr; gap: 4vw; padding-right: var(--gut); }
-.k-win { position: sticky; top: 0; height: 100svh; }
-.k-win img { object-fit: cover; object-position: 54% 50%; }
-.k-awards > div + div { padding: 7rem 0 16svh; }
-.k-awards h2 { font-weight: 600; letter-spacing: -.035em; margin-bottom: 6svh; }
-.k-awards li { padding: 1.15rem 0; font-size: clamp(1.25rem, 1.75vw, 2rem); font-weight: 500; line-height: 1.2; letter-spacing: -.02em; }
-.k-awards small { display: block; margin-top: .2rem; font-size: 1.05rem; font-weight: 400; letter-spacing: 0; color: #a8a8a8; }
+.k > section.k-awards { scroll-margin-top: -45svh; }
+.k-awards h2 { left: 52vw; font-size: clamp(4rem, 13vw, 15rem); }
+.k-result { height: 125svh; }
+/* the results are drawn by the dots; this is the same word for readers and for browsers that cannot draw them */
+.k .k-word { position: absolute; inset: 14svh 0 auto; text-align: center; font-size: min(24vw, 50svh); color: var(--red); }
+.k-on .k-word { opacity: 0; }
+.k-result ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2.5rem; align-items: start; }
+.k-result li { font-size: clamp(1.3rem, 2vw, 2.4rem); font-weight: 500; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; }
+.k-result small { display: block; margin-top: .45rem; font-size: clamp(1rem, 1.2vw, 1.3rem); font-weight: 400; line-height: 1.3; letter-spacing: 0; color: #c6c6c6; }
+
+/* dots in the page itself: the rules, and the pictures as they arrive */
+.k .border-line { border-top: 0; background: radial-gradient(circle, var(--color-ink-faint) 1.2px, #0000 1.7px) 0 0 / 8px 5px repeat-x; }
+@property --grow { syntax: '<length>'; inherits: false; initial-value: 11px; }
+.k-sown { --grow: 1px; -webkit-mask: radial-gradient(circle, #000 var(--grow), #0000 calc(var(--grow) + .7px)) 50% 50% / 11px 11px; mask: radial-gradient(circle, #000 var(--grow), #0000 calc(var(--grow) + .7px)) 50% 50% / 11px 11px; }
+.k-grown { --grow: 9px; transition: --grow 1.5s cubic-bezier(.45, 0, .3, 1); }
 
 /* the resume */
 .k-part { position: relative; display: grid; grid-template-columns: 27vw minmax(0, 1fr); padding: 0 var(--gut) 24svh; scroll-margin-top: 4.5rem; }
-.k-part::before { content: ''; grid-column: 1 / -1; height: 1px; background: #ffffff59; margin-bottom: 4.5svh; }
+.k-part::before { content: ''; grid-column: 1 / -1; height: 5px; background: radial-gradient(circle, #a8a8a8 1.2px, #0000 1.7px) 0 0 / 8px 5px repeat-x; margin-bottom: 4.5svh; }
 .k-side { z-index: 1; position: sticky; top: calc(4.5rem + 4.5svh); align-self: start; }
 .k-side h2 { font-size: 3.7vw; }
 .k-side ul { margin-top: 1.5rem; display: grid; gap: .1rem; justify-items: start; font-size: 1.1rem; }
@@ -615,12 +655,11 @@ const CSS = `
   .k-shot { width: 100%; }
   .k .k-say { left: var(--gut); right: var(--gut); width: auto; top: 10svh; bottom: auto; font-size: min(8.2vw, 4.2svh); }
   .k-education dl { grid-template-columns: 1fr 1fr; }
-  .k-research, .k-feature, .k-ink, .k-sport, .k-awards { grid-template-columns: minmax(0, 1fr); }
+  .k-research, .k-feature, .k-ink, .k-sport { grid-template-columns: minmax(0, 1fr); }
   .k-research h2 { font-size: 21vw; }
   .k-sport { gap: 2.5rem; }
-  .k-awards { padding-right: 0; }
-  .k-win { position: relative; height: 110vw; }
-  .k-awards > div + div { padding: 0 var(--gut) 14svh; }
+  .k-awards h2 { left: var(--gut); bottom: auto; top: 12svh; font-size: 25vw; }
+  .k-result ul { grid-auto-flow: row; gap: 1.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .k-on .k-text, .k-on .k-here .k-text, .k-field { transition: none; }
