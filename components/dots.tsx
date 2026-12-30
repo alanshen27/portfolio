@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { AWARDS, EMAIL, LINES, MUSIC_INTRO, MUSIC_RELEASES, NAME, PROJECTS, PUBLICATIONS, SOCIAL_LINKS, SWIM_MEDAL_TOTAL, VOLUNTEERING } from '@/app/data'
-import { BigRow, Drift, Fade, Line, Words } from './beats'
+import { BigRow, Drift, Fade, Line } from './beats'
 import { Masonry, type Tile } from './masonry'
 import { Media } from './media'
 import { BANDS, DotField, ramp, type Source } from './dots-field'
@@ -21,8 +21,8 @@ const goes = (id: string): Go[] => [
 /** The opening, scrubbed by the scroll: his name, then figures that go from a silhouette of dots to the photo. */
 const OPENING: (Omit<Source, 'img'> & { id: string; src?: string; say?: string })[] = [
   { id: 'top', kind: 'blank' },
-  { id: 'a1', kind: 'figure', scrub: true, stand: 0.6, src: `${M}/dots/stage.webp`, move: 0, say: 'Performing Dreams of the Blue' },
-  { id: 'a2', kind: 'figure', scrub: true, stand: 0.42, src: `${M}/cutouts/soloist.png`, move: 1, say: 'Violin recital' },
+  { id: 'a1', kind: 'figure', scrub: true, stand: 0.74, src: `${M}/dots/stage.webp`, move: 0, say: LINES.code },
+  { id: 'a2', kind: 'figure', scrub: true, stand: 0.27, src: `${M}/cutouts/soloist.png`, move: 1, say: LINES.systems },
 ]
 
 const PARTS = ['Education', 'Experience', 'Research', 'Projects', 'Activities', 'Awards', 'Contact']
@@ -321,7 +321,7 @@ export function Dots() {
 
       {OPENING.map((s, i) => (
         <section key={s.id} id={s.id} data-scene className={`k-scene ${s.scrub ? 'k-long' : ''}`}>
-          <div className="k-stage">
+          <div className="k-stage" style={{ '--stand': s.stand } as CSSProperties}>
             {s.src && <Image src={s.src} alt={NAME} fill sizes="(min-width: 768px) 50vw, 100vw" loading={i < 4 ? 'eager' : 'lazy'} />}
             {s.id === 'top' && (
               <div className="k-text">
@@ -329,14 +329,10 @@ export function Dots() {
                 <p>Student at Institut Le Rosey, Switzerland</p>
               </div>
             )}
-            {s.say && <p className="k-text k-caption" style={{ '--stand': s.stand } as CSSProperties}>{s.say}</p>}
+            {s.say && <p className={`k-text k-say ${s.stand! < 0.5 ? 'k-beside' : ''}`}>{s.say}</p>}
           </div>
         </section>
       ))}
-
-      <section data-scene className="k-statement">
-        <Words text={LINES.code} className="display-soft max-w-[22ch] text-[clamp(2.25rem,5.6vw,5.75rem)]" />
-      </section>
 
       <section id="education" data-part="Education" data-scene className="k-education">
         <h2>Education</h2>
@@ -518,7 +514,7 @@ const CSS = `
 .k-long { height: 230svh; }
 .k-end { height: 200svh; }
 .k-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.k-stage img { object-fit: contain; padding: 9svh 0 14svh; }
+.k-stage img { object-fit: contain; object-position: calc(var(--stand, .8) * 100%) 100%; padding-top: 8svh; }
 .k-on .k-stage img { visibility: hidden; }
 .k-text { position: absolute; left: var(--gut); right: var(--gut); bottom: max(5svh, 28px); }
 .k-on .k-text { position: fixed; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
@@ -526,15 +522,15 @@ const CSS = `
 .k h1, .k-side h2, .k-stat b { font-family: var(--font-doto), monospace; font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: -.045em; line-height: .9; }
 .k h1 { font-size: clamp(3rem, 5.6vw, 6.5rem); }
 .k h1 + p { margin-top: 1rem; font-size: clamp(1.05rem, 1.3vw, 1.35rem); color: #d8d8d8; }
-.k-caption { left: calc(var(--stand) * 100%); right: auto; transform: translateX(-50%); white-space: nowrap; font-size: clamp(1.1rem, 1.35vw, 1.45rem); }
+.k .k-say { right: auto; width: 47vw; font-size: clamp(2rem, 4.1vw, 5rem); font-weight: 500; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.k .k-beside { left: 55vw; width: 41vw; }
 .k .k-last { display: block; line-height: 1.06; font-size: min(18vw, 40svh); margin-left: -.03em; transition: color .3s; }
 .k-last:hover { color: var(--red) !important; }
 .k-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* the sections: each has its own face */
 .k > section:not(.k-scene) { position: relative; scroll-margin-top: 3.4rem; }
-.k-scene + .k-statement, .k-awards { background: #000; }
-.k-statement { padding: 26svh var(--gut) 30svh; }
+.k-education, .k-awards { background: #000; }
 .k h3, .k h4 { font-weight: 600; letter-spacing: -.035em; line-height: 1.05; text-wrap: balance; }
 .k h3.display, .k h4.display { font-weight: 500; letter-spacing: -.045em; line-height: .86; }
 
@@ -617,7 +613,7 @@ const CSS = `
   .k-entry header { grid-template-columns: 1fr; }
   .k-when { order: 3; }
   .k-shot { width: 100%; }
-  .k-caption { left: 0; right: 0; transform: none; text-align: center; }
+  .k .k-say { left: var(--gut); right: var(--gut); width: auto; top: 10svh; bottom: auto; font-size: min(8.2vw, 4.2svh); }
   .k-education dl { grid-template-columns: 1fr 1fr; }
   .k-research, .k-feature, .k-ink, .k-sport, .k-awards { grid-template-columns: minmax(0, 1fr); }
   .k-research h2 { font-size: 21vw; }
