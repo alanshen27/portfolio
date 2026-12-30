@@ -442,7 +442,7 @@ function Words({ text, keys = [] }: { text: string; keys?: string[] }) {
 function Tinted({ text, keys }: { text: string; keys: string[] }) {
   let parts: ReactNode[] = [text]
   for (const k of keys)
-    parts = parts.flatMap((part) => {
+    parts = parts.flatMap<ReactNode>((part) => {
       const i = typeof part === 'string' ? part.indexOf(k) : -1
       if (typeof part !== 'string' || i < 0) return [part]
       return [
