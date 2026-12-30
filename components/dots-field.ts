@@ -9,9 +9,11 @@ export type Source = {
   img?: HTMLImageElement | null
   /** bright enough already to be read as dots */
   bright?: boolean
-  /** a figure that turns from dots into the photo as the page is scrolled, and where it stands across the screen, 0 to 1 */
+  /** one of the opening's figures, and where it stands across the screen, 0 to 1 */
   scrub?: boolean
   stand?: number
+  /** a figure that closes up from dots into the photo with `scrub` */
+  reveal?: boolean
   /** how the dots leave for this picture: thrown out, spun, or dropped */
   move?: 0 | 1 | 2
 }
@@ -26,7 +28,6 @@ uniform vec2 uRes; uniform float uCell, uDpr, uP, uT, uBass, uMove;
 uniform sampler2D uA, uB;
 uniform vec4 uRA, uRB, uKA, uKB; // where each picture lies; and its kind, how clear it is, how far its foot is shaded
 uniform vec2 uTA, uTB, uTilt;
-uniform vec3 uPtr;
 uniform vec3 uRing[4];
 uniform float uSpec[${BANDS}];
 out vec2 vUv; out float vR, vClear, vLit, vWhich;
@@ -99,10 +100,6 @@ void main() {
   clear *= 1. - smoothstep(.12, .5, ring);
   clear *= 1. - .9 * smoothstep(.45, .9, kick);
 
-  // under the pointer a photo comes apart, and a figure made of dots comes clear
-  float lens = uPtr.z * (1. - smoothstep(50., 190., distance(px, uPtr.xy)));
-  clear = mix(clear * (1. - lens), max(clear, lens * step(.3, v.z)), figure * step(v.y, .01));
-
   float lit = v.x;
   float r = max(.075, .5 * sqrt(lit) * (.9 + uBass * .3) + ring * .16);
   r = min(r, .5);
@@ -111,7 +108,7 @@ void main() {
   vLit = mix(.2, 1., smoothstep(.01, .14, lit + ring * .5));
 
   vec2 d = px - mid;
-  float z = (1. - clear) * (lit * 70. * figure + ring * 110. + lens * 60. * (1. - figure) + kick * lit * 70.);
+  float z = (1. - clear) * (lit * 70. * figure + ring * 110. + kick * lit * 70.);
   if (uMove < .5) { d += normalize(d + .01) * air * (60. + 420. * h * h); z += air * h2 * 420.; }
   else if (uMove < 1.5) {
     float t = air * (1.1 + 1.6 * h) ; d = mat2(cos(t), sin(t), -sin(t), cos(t)) * d * (1. - air * .35 * h2); z += air * h * 300.;
@@ -153,6 +150,12 @@ void main() {
 
 type Held = { tex: WebGLTexture; w: number; h: number }
 
+/** 0 before `a`, 1 after `b`, and smooth between */
+export const ramp = (x: number, a: number, b: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
 export class DotField {
   private gl: WebGL2RenderingContext
   private at: Record<string, WebGLUniformLocation | null> = {}
@@ -167,8 +170,6 @@ export class DotField {
   private to: Source | null = null
   private next: Source | null = null
   private p = 1
-  private settled = 0
-  private clearFrom = 0
   private rings = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, t: -1 }))
   private ptr = { x: 0, y: 0, on: 0, want: 0 }
   private tilt = { x: 0, y: 0 }
@@ -176,6 +177,10 @@ export class DotField {
   bass = 0
   /** how far the page has been scrolled through the present figure, 0 to 1 */
   scrub = 0
+  private eased = 0
+  private run: Source[] | null = null
+  private pos = 0
+  private want = 0
 
   constructor(private cv: HTMLCanvasElement, private still: boolean) {
     const gl = cv.getContext('webgl2', { antialias: false, alpha: false })
@@ -237,18 +242,18 @@ export class DotField {
 
   /** `cut` puts the picture up at once, for when the sheet has been out of sight. */
   show(s: Source, cut = false) {
+    if (this.run) cut = true
+    this.run = null
     if (cut) {
       this.from = this.to = null
       this.p = 1
     }
     if (s === this.to) return void (this.next = null)
     if (this.p < 1 && this.to) return void (this.next = s)
-    this.clearFrom = this.clearness()
     this.from = this.to
     this.to = s
     this.next = null
     this.p = this.still || cut ? 1 : 0
-    this.settled = this.still ? 9 : 0
   }
 
   ring(x = this.W / 2, y = this.H * 0.44) {
@@ -295,20 +300,37 @@ export class DotField {
     return [tall ? W * 0.52 - w / 2 : W * 0.66 - w / 2, tall ? H * 0.12 : H * 0.03, w, h]
   }
 
-  /** How far the present picture has closed up from dots into a photo. */
-  private clearness() {
-    if (!this.to?.scrub) return 0
-    const t = Math.min(1, Math.max(0, (this.settled - 0.25) / 1.1))
-    return t * t * (3 - 2 * t) * (this.still ? 1 : this.scrub)
+  /** The opening, tied to the scroll alone: `at` is which picture, and how far through it. */
+  follow(run: Source[], at: number) {
+    if (this.run !== run || Math.abs(at - this.pos) > 1.6) this.pos = at
+    this.run = run
+    this.want = at
   }
 
   draw(now: number, dt: number) {
     const { gl, at, W, H } = this
     const { ptr, tilt } = this
-    if (this.p < 1) {
-      this.p = Math.min(1, this.p + dt / 1.25)
-      if (this.p >= 1 && this.next) this.show(this.next)
-    } else this.settled += dt
+    let clearFrom = 0
+    let clear = 0
+    if (this.run) {
+      this.pos += (this.want - this.pos) * (this.still ? 1 : 1 - Math.exp(-dt * 11))
+      const i = Math.min(this.run.length - 1, Math.max(0, Math.floor(this.pos)))
+      const u = this.pos - i
+      this.from = this.run[i - 1] ?? null
+      this.to = this.run[i]
+      this.next = null
+      // the last picture breaks up into dots, they gather into a silhouette, and it closes up into the photo
+      this.p = this.still ? 1 : Math.min(1, Math.max(0, u / 0.3))
+      clearFrom = this.from?.scrub ? 1 : 0
+      clear = !this.to.scrub ? 0 : this.still ? 1 : ramp(u, 0.36, 0.7)
+    } else {
+      if (this.p < 1) {
+        this.p = Math.min(1, this.p + dt / 1.25)
+        if (this.p >= 1 && this.next) this.show(this.next)
+      }
+      this.eased += (this.scrub - this.eased) * (1 - Math.exp(-dt * 11))
+      if (this.to?.reveal) clear = this.still ? 1 : this.eased
+    }
     for (const r of this.rings) if (r.t >= 0 && (r.t += dt) > 3) r.t = -1
     const ease = 1 - Math.exp(-dt * 5)
     ptr.on += (ptr.want - ptr.on) * ease
@@ -325,7 +347,7 @@ export class DotField {
       gl.uniform4fv(at[`uR${k}`], this.place(s, t))
       gl.uniform2f(at[`uT${k}`], t.w, t.h)
       const kind = s ? KIND[s.kind] + (s.bright ? 0.3 : 0) : 0
-      gl.uniform4f(at[`uK${k}`], kind, i ? this.clearness() : this.clearFrom, kind === 1 ? 0 : s?.kind === 'figure' && !s.scrub ? 1 : 0, 0)
+      gl.uniform4f(at[`uK${k}`], kind, i ? clear : clearFrom, kind === 1 ? 0 : s?.kind === 'figure' && !s.scrub ? 1 : 0, 0)
     })
     gl.uniform2f(at.uRes, W, H)
     gl.uniform1f(at.uCell, this.cell)
@@ -335,7 +357,6 @@ export class DotField {
     gl.uniform1f(at.uBass, this.bass)
     gl.uniform1f(at.uMove, this.to?.move ?? 0)
     gl.uniform2f(at.uTilt, this.still ? 0 : tilt.x, this.still ? 0 : tilt.y)
-    gl.uniform3f(at.uPtr, ptr.x, ptr.y, ptr.on)
     gl.uniform3fv(at.uRing, this.rings.flatMap((r) => [r.x, r.y, r.t]))
     gl.uniform1fv(at.uSpec, this.spec)
     gl.clearColor(0, 0, 0, 1)
