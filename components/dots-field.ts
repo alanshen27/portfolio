@@ -3,7 +3,7 @@
  * picture under it, flies to the next one when the page moves on, and closes up into the photo as the page is scrolled.
  */
 
-export type Kind = 'blank' | 'figure' | 'spectrum' | 'waves'
+export type Kind = 'blank' | 'figure' | 'spectrum'
 export type Source = {
   kind: Kind
   img?: HTMLImageElement | null
@@ -18,7 +18,7 @@ export type Source = {
   move?: 0 | 1 | 2
 }
 
-const KIND: Record<Kind, number> = { blank: 0, figure: 2, spectrum: 3, waves: 4 }
+const KIND: Record<Kind, number> = { blank: 0, figure: 2, spectrum: 3 }
 export const BANDS = 32
 
 const VERT = `#version 300 es
@@ -38,15 +38,6 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545
 vec3 look(sampler2D s, vec4 r, vec4 k, vec2 ts, vec2 px, float h) {
   vec2 mid = uRes * vec2(.5, .44);
   float small = min(uRes.x, uRes.y);
-  if (k.x > 3.5) {
-    // two people talking: a wave from each, and the pattern they make between them
-    vec2 a = mid + vec2(-.3 * uRes.x, small * .1 * sin(uT * .5)), b = mid + vec2(.3 * uRes.x, small * .1 * cos(uT * .4));
-    float da = distance(px, a), db = distance(px, b);
-    float w = sin(da * .045 - uT * 3.) / (1. + da * .003) + sin(db * .045 - uT * 3.) / (1. + db * .003);
-    float l = pow(max(w * .5, 0.), 1.6) * (1. - smoothstep(.5, .95, px.y / uRes.y));
-    l = max(l, 1. - smoothstep(14., 22., min(da, db)));
-    return vec3(l, 0., l);
-  }
   if (k.x > 2.5) {
     // the song, wrapped round a circle: low notes at the foot, high ones at the top, the same on both sides
     vec2 d = px - vec2(uRes.x * .5, uRes.y * .39);
@@ -168,7 +159,6 @@ export class DotField {
   private dpr = 1
   private from: Source | null = null
   private to: Source | null = null
-  private next: Source | null = null
   private p = 1
   private rings = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, t: -1 }))
   private ptr = { x: 0, y: 0, on: 0, want: 0 }
@@ -240,20 +230,11 @@ export class DotField {
     this.count = cols * rows
   }
 
-  /** `cut` puts the picture up at once, for when the sheet has been out of sight. */
-  show(s: Source, cut = false) {
-    if (this.run) cut = true
-    this.run = null
-    if (cut) {
-      this.from = this.to = null
-      this.p = 1
-    }
-    if (s === this.to) return void (this.next = null)
-    if (this.p < 1 && this.to) return void (this.next = s)
-    this.from = this.to
+  /** Puts a picture up on its own, for the song and the ending. */
+  show(s: Source) {
+    this.run = this.from = null
     this.to = s
-    this.next = null
-    this.p = this.still || cut ? 1 : 0
+    this.p = 1
   }
 
   ring(x = this.W / 2, y = this.H * 0.44) {
@@ -318,16 +299,11 @@ export class DotField {
       const u = this.pos - i
       this.from = this.run[i - 1] ?? null
       this.to = this.run[i]
-      this.next = null
       // the last picture breaks up into dots, they gather into a silhouette, and it closes up into the photo
       this.p = this.still ? 1 : Math.min(1, Math.max(0, u / 0.3))
       clearFrom = this.from?.scrub ? 1 : 0
       clear = !this.to.scrub ? 0 : this.still ? 1 : ramp(u, 0.36, 0.7)
     } else {
-      if (this.p < 1) {
-        this.p = Math.min(1, this.p + dt / 1.25)
-        if (this.p >= 1 && this.next) this.show(this.next)
-      }
       this.eased += (this.scrub - this.eased) * (1 - Math.exp(-dt * 11))
       if (this.to?.reveal) clear = this.still ? 1 : this.eased
     }
