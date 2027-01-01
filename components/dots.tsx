@@ -72,10 +72,10 @@ const WORK: Work[] = [
     // a whole program in the language it compiles: it repeats whatever is typed
     code: ',[.,]',
   },
-  { name: 'Foundry', what: outcome('project-foundry'), go: goes('project-foundry'), src: `${M}/dots/foundry.jpg`, alt: 'A keypad in Foundry’s CAD view' },
-  { name: 'Nomad', what: outcome('project-nomad'), go: goes('project-nomad'), src: `${M}/projects/nomad/courses.jpg`, alt: 'Courses and classmates in Nomad' },
-  { name: 'Hive', what: outcome('project4'), go: goes('project4'), src: `${M}/projects/hive/explore.jpg`, alt: 'Study groups in Hive' },
-  { name: 'Synapse', what: outcome('project3'), go: goes('project3'), src: `${M}/projects/synapse/heatmap.jpg`, alt: 'The mood map in Synapse' },
+  { name: 'Foundry', what: outcome('project-foundry'), go: goes('project-foundry'), src: `${M}/dots/foundry.webp`, alt: 'A keypad in Foundry’s CAD view' },
+  { name: 'Nomad', what: outcome('project-nomad'), go: goes('project-nomad'), src: `${M}/dots/nomad.webp`, alt: 'Courses and classmates in Nomad' },
+  { name: 'Hive', what: outcome('project4'), go: goes('project4'), src: `${M}/dots/hive.webp`, alt: 'Study groups in Hive' },
+  { name: 'Synapse', what: outcome('project3'), go: goes('project3'), src: `${M}/dots/synapse.webp`, alt: 'The mood map in Synapse' },
 ]
 
 const WALL: Tile[][] = [
@@ -148,12 +148,25 @@ function Entry({ name, when, role, what, stat, of, go, children }: EntryProps) {
   )
 }
 
-/** A picture or a clip at its own proportions; `w` is how much of the column it takes. */
-function Shot({ src, film, alt = '', ar, w = 100 }: { src: string; film?: string; alt?: string; ar: number; w?: number }) {
+/** A picture or a clip at its own proportions. */
+function Shot({ src, film, alt = '', ar }: { src: string; film?: string; alt?: string; ar: number }) {
   return (
-    <div className="k-shot" style={{ '--ar': ar, '--w': `${w}%` } as CSSProperties}>
-      <Image src={src} alt={alt} fill sizes={`(min-width: 768px) ${Math.round(w * 0.68)}vw, 100vw`} />
+    <div className="k-shot" style={{ '--ar': ar } as CSSProperties}>
+      <Image src={src} alt={alt} fill sizes="(min-width: 768px) 68vw, 100vw" />
       {film && <video src={film} muted loop playsInline preload="none" aria-hidden tabIndex={-1} />}
+    </div>
+  )
+}
+
+/** An app in a window over the wallpaper of Notate's film, as every app on the page is. */
+function App({ src, film, alt = '' }: { src: string; film?: string; alt?: string }) {
+  return (
+    <div className="k-shot k-app">
+      <Image src={`${M}/dots/frame.webp`} alt="" fill sizes="(min-width: 768px) 68vw, 100vw" />
+      <div>
+        <Image src={src} alt={alt} fill sizes="(min-width: 768px) 60vw, 90vw" />
+        {film && <video src={film} muted loop playsInline preload="none" aria-hidden tabIndex={-1} />}
+      </div>
     </div>
   )
 }
@@ -410,13 +423,13 @@ export function Dots() {
 
       <Part name="Experience" entry={entry} index={['Duet', 'Scribe', 'Studious', 'Luduan.ai']}>
         <Entry name="Duet" when="2026 – Present" role="Founder & Developer" what="A piano and violin practice coach that listens while a child plays. Raised GPT-Audio’s error detection rate from 8.5% to 83.0% across 47 known errors." go={goes('project-duet')}>
-          <Shot src={`${M}/projects/duet/practice.jpg`} film={`${M}/projects/duet/practice.mp4`} ar={1.6} />
+          <App src={`${M}/projects/duet/practice.jpg`} film={`${M}/projects/duet/practice.mp4`} />
         </Entry>
         <Entry name="Scribe" when="2025 – Present" role="Lead Developer" what="A study app that turns notes into practice questions, interactive diagrams and guided summaries." stat="8,000+" of="users in 27 countries" go={goes('project2')}>
-          <Shot src={`${M}/projects/scribe/simulator-full.jpg`} ar={1.6} w={78} />
+          <App src={`${M}/projects/scribe/simulator-full.jpg`} />
         </Entry>
         <Entry name="Studious" when="September 2023 – Present" role="Lead Developer, team of seven" what="A learning management system that lets teachers set limits on AI assistance for each assignment." go={goes('project1')}>
-          <Shot src={`${M}/projects/studious/newton-black-hole.jpg`} film={`${M}/projects/studious/newton-black-hole.mp4`} ar={1.6} />
+          <App src={`${M}/projects/studious/newton-black-hole.jpg`} film={`${M}/projects/studious/newton-black-hole.mp4`} />
         </Entry>
         <Entry name="Luduan.ai" when="2025 – 2026" role="Frontend Engineering Intern" what="Rebuilt 25 pages and 39 components for a learning platform serving 30+ U.S. institutions." go={[{ label: 'Visit', href: 'https://luduan.ai' }]} />
       </Part>
@@ -680,7 +693,9 @@ const CSS = `
 .k-go { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; font-size: 1.05rem; }
 .k-go a { padding: .45rem 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em; text-decoration-color: #ffffff70; transition: text-decoration-color .2s; }
 .k-go a:hover { text-decoration-color: var(--red); }
-.k-shot { position: relative; width: var(--w); aspect-ratio: var(--ar); overflow: hidden; }
+.k-shot { position: relative; aspect-ratio: var(--ar); overflow: hidden; }
+.k-app { --ar: 1612 / 1080; }
+.k-app > div { position: absolute; left: 5.58%; top: 8.43%; width: 88.83%; height: 83.24%; border-radius: .75% / 1.2%; overflow: hidden; }
 .k-entry .k-shot { margin-top: 2.2rem; }
 .k-shot img, .k-shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .k-start { margin-top: 1.4rem; min-width: 8.5rem; padding: .85rem 1.8rem; border-radius: 99px; background: var(--red); color: #fff !important; font-size: 1.15rem; font-weight: 600; cursor: pointer; transform: scale(calc(1 + var(--hit, 0) * .05)); }
@@ -696,7 +711,6 @@ const CSS = `
   .k-entries { gap: 12svh; }
   .k-entry header { grid-template-columns: 1fr; }
   .k-when { order: 3; }
-  .k-shot { width: 100%; }
   .k .k-say { left: var(--gut); right: var(--gut); width: auto; top: 10svh; bottom: auto; font-size: min(8.2vw, 4.2svh); }
   .k-education dl { grid-template-columns: 1fr 1fr; }
   .k-research, .k-ink, .k-sport { grid-template-columns: minmax(0, 1fr); }
