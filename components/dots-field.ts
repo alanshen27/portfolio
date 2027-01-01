@@ -1,24 +1,28 @@
 /**
- * One sheet of dots the size of the screen, for the opening, the song, the awards and the ending. Each dot takes its size from the
+ * One sheet of dots the size of the screen, for the opening, the projects, the song, the awards and the ending. Each dot takes its size from the
  * picture under it, flies to the next one when the page moves on, and closes up into the photo as the page is scrolled.
  */
 
-export type Kind = 'blank' | 'figure' | 'spectrum'
+export type Kind = 'blank' | 'figure' | 'screen' | 'spectrum'
 export type Source = {
   kind: Kind
   img?: HTMLImageElement | null
+  /** plays in place of the picture once it has loaded */
+  film?: HTMLVideoElement | null
   /** set in red dots, in place of a picture */
   word?: string
   /** a figure that stands at the foot of the screen, and where it stands across the screen, 0 to 1 */
   scrub?: boolean
   stand?: number
+  /** on a phone, leaves the upper half to a list */
+  low?: boolean
   /** the figure at the end, behind the words */
   reveal?: boolean
   /** how the dots leave for this picture: thrown out, spun, or dropped */
   move?: 0 | 1 | 2
 }
 
-const KIND: Record<Kind, number> = { blank: 0, figure: 2, spectrum: 3 }
+const KIND: Record<Kind, number> = { blank: 0, figure: 2, screen: 2.2, spectrum: 3 }
 export const BANDS = 32
 
 const VERT = `#version 300 es
@@ -53,7 +57,7 @@ vec3 look(sampler2D s, vec4 r, vec4 k, vec2 ts, vec2 px, float h) {
   }
   vec2 uv = (px - r.xy) / r.zw;
   // around a word, a few dots come and go
-  float stray = k.w * step(.955, h) * pow(.5 + .5 * sin(uT * (.7 + fract(h * 91.)) + h * 900.), 3.) * .5;
+  float stray = step(k.x, 2.1) * k.w * step(.955, h) * pow(.5 + .5 * sin(uT * (.7 + fract(h * 91.)) + h * 900.), 3.) * .5;
   if (k.w > .5 && (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.)) return vec3(stray, 0., 0.);
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return vec3(0.);
   vec4 c = textureLod(s, uv, max(0., log2(ts.x / r.z * uCell)));
@@ -61,7 +65,9 @@ vec3 look(sampler2D s, vec4 r, vec4 k, vec2 ts, vec2 px, float h) {
   l = clamp(pow(l, .85) * 1.2, 0., 1.);
   // a swell runs through a word
   if (k.w > .5) return vec3(max(stray, l * (.66 + .34 * sin(px.x * .011 + px.y * .006 - uT * 2.2))), 0., 0.);
-  if (k.x > 1.5) l = clamp(l * 1.25 + c.a * .05, 0., 1.);
+  // a screenshot is mostly blank paper, so its dots pick out what is drawn on it
+  if (k.x > 2.1) l = clamp(length(c.rgb - textureLod(s, uv, max(0., log2(ts.x) - 3.)).rgb) * 1.9 + .035, 0., 1.);
+  else if (k.x > 1.5) l = clamp(l * 1.25 + c.a * .05, 0., 1.);
   float f = 1. - k.z * smoothstep(.4, .74, px.y / uRes.y);
   // one dot after another closes up into the picture
   return vec3(l * f, smoothstep(h * .6, h * .6 + .4, k.y) * smoothstep(h * .55, h * .55 + .4, f) * smoothstep(0., .1, c.a), c.a * f);
@@ -144,7 +150,7 @@ void main() {
   o = vec4(col * a, a);
 }`
 
-type Held = { tex: WebGLTexture; w: number; h: number }
+type Held = { tex: WebGLTexture; w: number; h: number; at?: number }
 
 /** 0 before `a`, 1 after `b`, and smooth between */
 export const ramp = (x: number, a: number, b: number) => {
@@ -253,27 +259,30 @@ export class DotField {
   /** The picture as the graphics card holds it, read once. */
   private hold(s: Source | null): Held {
     const had = s && this.held.get(s)
-    if (had) return had
-    const pic = s?.word ? this.spell(s.word) : s?.img
+    const film = s?.film && s.film.readyState >= 2 ? s.film : null
+    if (had && (!film || had.at === film.currentTime)) return had
+    const pic = s?.word ? this.spell(s.word, s.kind === 'screen') : film ?? s?.img
     if (!s || !pic || (pic instanceof HTMLImageElement && !(pic.complete && pic.naturalWidth))) return this.blank
     const { gl } = this
-    const tex = gl.createTexture()!
+    const tex = had?.tex ?? gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D, tex)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic)
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    const held = pic instanceof HTMLImageElement ? { tex, w: pic.naturalWidth, h: pic.naturalHeight } : { tex, w: pic.width, h: pic.height }
+    const held: Held = pic instanceof HTMLImageElement ? { tex, w: pic.naturalWidth, h: pic.naturalHeight }
+      : pic instanceof HTMLVideoElement ? { tex, w: pic.videoWidth, h: pic.videoHeight, at: pic.currentTime }
+      : { tex, w: pic.width, h: pic.height }
     this.held.set(s, held)
     return held
   }
 
   /** A word drawn white, trimmed to its own edges. */
-  private spell(word: string) {
+  private spell(word: string, code: boolean) {
     const c = document.createElement('canvas')
     const x = c.getContext('2d')!
-    const font = `700 400px ${getComputedStyle(this.cv).fontFamily}`
+    const font = `700 400px ${code ? 'ui-monospace, Menlo, Consolas, monospace' : getComputedStyle(this.cv).fontFamily}`
     x.font = font
     const m = x.measureText(word)
     c.width = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight)
@@ -288,14 +297,17 @@ export class DotField {
     const { W, H } = this
     const ar = t.w / t.h
     const tall = W < H
-    if (s?.kind !== 'figure') return [0, 0, W, H]
-    if (s.word) {
-      const w = Math.min(W * 0.84, H * (tall ? 0.36 : 0.54) * ar)
-      return [(W - w) / 2, H * (tall ? 0.37 : 0.41) - w / ar / 2, w, w / ar]
+    if (s?.kind === 'screen') {
+      const w = tall ? Math.min(W * 0.9, H * 0.46 * ar) : Math.min(W * 0.58, H * 0.74 * ar)
+      // dots stand out towards the reader, so a word needs room around it
+      const k = s.word ? 0.8 : 1
+      const x = tall ? W / 2 : W * 0.968 - w / 2
+      return [x - (w * k) / 2, H * (tall ? 0.36 : 0.53) - (w * k) / ar / 2, w * k, (w * k) / ar]
     }
+    if (s?.kind !== 'figure') return [0, 0, W, H]
     if (s.scrub) {
       // cut off at the foot, so it stands on the edge of the screen, and leaves the words their half
-      const w = tall ? Math.min(H * 0.64 * ar, W * 1.12) : Math.min(H * 0.92 * ar, W * 0.5)
+      const w = tall ? Math.min(H * (s.low ? 0.44 : 0.64) * ar, W * 1.12) : Math.min(H * 0.92 * ar, W * 0.5)
       return [W * (tall ? 0.5 : (s.stand ?? 0.5)) - w / 2, H - w / ar, w, w / ar]
     }
     const h = tall ? H * 0.56 : H * 0.94

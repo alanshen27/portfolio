@@ -3,8 +3,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { AWARDS, EMAIL, LINES, MUSIC_INTRO, MUSIC_RELEASES, NAME, PROJECTS, PUBLICATIONS, SOCIAL_LINKS, SWIM_MEDAL_TOTAL, VOLUNTEERING } from '@/app/data'
-import { BigRow, Drift, Line } from './beats'
+import { EMAIL, LINES, MUSIC_INTRO, MUSIC_RELEASES, NAME, PROJECTS, PUBLICATIONS, SOCIAL_LINKS, SWIM_MEDAL_TOTAL, VOLUNTEERING } from '@/app/data'
+import { Drift, Line } from './beats'
 import { Masonry, type Tile } from './masonry'
 import { Media } from './media'
 import { BANDS, DotField, type Source } from './dots-field'
@@ -25,18 +25,17 @@ const OPENING: (Omit<Source, 'img'> & { id: string; src?: string; say?: string }
   { id: 'a2', kind: 'figure', scrub: true, stand: 0.27, src: `${M}/cutouts/soloist.png`, move: 1, say: LINES.systems },
 ]
 
-/** The awards by result, each one spelled out in dots. */
-const award = (id: string, title?: string, note?: string) => {
-  const a = AWARDS.find((x) => x.id === id)!
-  return { id, title: title ?? a.title.split(' — ')[0], note: [note, title?.includes('20') || a.title.split(' — ')[0].endsWith(a.date ?? '-') ? '' : a.date].filter(Boolean).join(', ') }
-}
-const RESULTS = [
-  { word: '1st', of: [award('award1', undefined, 'Best Overall Hack, with Scribe'), award('award-pku', 'AI pitch competition', 'Stanford Center at Peking University'), award('award-lgt', 'School entrepreneurship competition', 'Sponsored by LGT')] },
-  { word: '2nd', of: [award('award5')] },
-  { word: '3rd', of: [award('award-hackmit', undefined, 'Education Track, and the Outstanding Impact Award'), award('award3', undefined, 'Coding track')] },
-  { word: 'Invited', of: [award('award2', undefined, 'Compile the Decade')] },
-  { word: 'Gold', of: [award('award4', 'USACO', '1000 / 1000 in the Silver contest')] },
-  { word: 'Worlds', of: [award('award-vex', 'Excellence Award, Alpine Robo Games 2026', 'Qualified for the VEX World Championship')] },
+/** Each award on one line, with how it ended. */
+const HONOURS: [title: string, note: string, result: string][] = [
+  ['HackHarvard 2025 China', 'Best Overall Hack, with Scribe', '1st'],
+  ['AI pitch competition', 'Stanford Center at Peking University', '1st'],
+  ['School entrepreneurship competition', 'Sponsored by LGT', '1st'],
+  ['SGIS Math Competition 2025', 'Swiss Group of International Schools', '2nd'],
+  ['HackMIT China 2026', 'Education Track, and the Outstanding Impact Award', '3rd'],
+  ['Empower 3.0 Hacks', 'Coding track, 2025', '3rd'],
+  ['USACO', '1000 / 1000 in the Silver contest', 'Gold'],
+  ['Alpine Robo Games 2026', 'VEX Robotics, qualified for the World Championship', 'Excellence'],
+  ['HackHarvard 2025', 'Compile the Decade', 'Invited'],
 ]
 
 const PARTS = ['Education', 'Experience', 'Research', 'Projects', 'Activities', 'Awards', 'Contact']
@@ -54,7 +53,30 @@ const SERVICE: Record<string, string> = {
   'vol-chemin': 'Helped raise CHF 2,500 for children in Dharia, India.',
 }
 
-const MORE = ['project-foundry', 'project-nomad', 'project4', 'project3'].map((id) => PROJECTS.find((p) => p.id === id)!)
+const outcome = (id: string) => {
+  const o = PROJECTS.find((p) => p.id === id)!.outcome!.replaceAll(' · ', ', ')
+  return o[0].toUpperCase() + o.slice(1)
+}
+
+/** The projects, each drawn by the dots while its name is lit in the list. */
+type Work = { name: string; what: string; role?: string; go: Go[]; src?: string; alt?: string; film?: string; code?: string }
+const WORK: Work[] = [
+  {
+    name: 'Notate', role: 'AI music composition tool, June 2026 – Present', go: goes('project-notate'),
+    what: 'A 44.3M-parameter Transformer, trained on two NVIDIA H100 GPUs, that lets musicians trade four-bar phrases with it in a browser.',
+    src: `${M}/music-technology/wenda/blossoms.webp`, film: `${M}/music-technology/wenda/performance.mp4#t=100`, alt: 'Butterflies in Love with Flowers, a piece in which Notate answers the performer',
+  },
+  {
+    name: 'Compiler', go: [{ label: 'Visit', href: 'https://github.com/alanshen27/brainfuck' }],
+    what: 'An optimizing compiler and interpreter in C++ and C, built around a shared abstract syntax tree.',
+    // a whole program in the language it compiles: it repeats whatever is typed
+    code: ',[.,]',
+  },
+  { name: 'Foundry', what: outcome('project-foundry'), go: goes('project-foundry'), src: `${M}/dots/foundry.jpg`, alt: 'A keypad in Foundry’s CAD view' },
+  { name: 'Nomad', what: outcome('project-nomad'), go: goes('project-nomad'), src: `${M}/projects/nomad/courses.jpg`, alt: 'Courses and classmates in Nomad' },
+  { name: 'Hive', what: outcome('project4'), go: goes('project4'), src: `${M}/projects/hive/explore.jpg`, alt: 'Study groups in Hive' },
+  { name: 'Synapse', what: outcome('project3'), go: goes('project3'), src: `${M}/projects/synapse/heatmap.jpg`, alt: 'The mood map in Synapse' },
+]
 
 const WALL: Tile[][] = [
   [
@@ -144,6 +166,7 @@ export function Dots() {
   const [playing, setPlaying] = useState(false)
   const [part, setPart] = useState('')
   const [entry, setEntry] = useState('')
+  const [work, setWork] = useState('')
   const [begun, setBegun] = useState(false)
 
   const toggle = useCallback(() => {
@@ -167,10 +190,12 @@ export function Dots() {
     const el = root.current!
     const parts = [...el.querySelectorAll<HTMLElement>('[data-part]')]
     const entries = [...el.querySelectorAll<HTMLElement>('[data-entry]')]
+    const works = [...el.querySelectorAll<HTMLElement>('.k-work')]
     const last = (all: HTMLElement[], line = 0.5) => all.filter((s) => s.getBoundingClientRect().top < innerHeight * line).pop()
     const onScroll = () => {
       setBegun(scrollY > innerHeight * 0.4)
       setPart(last(parts)?.dataset.part ?? '')
+      setWork(last(works, 0.55)?.id ?? '')
       setEntry(last(entries, 0.72)?.dataset.entry ?? '')
     }
     onScroll()
@@ -219,11 +244,15 @@ export function Dots() {
     const songAt = scenes.findIndex((s) => s.id === 'song')
     const endAt = scenes.length - 1
     const song: Source = { kind: 'spectrum' }
-    // him, each result, then the ending, so that the dots of one become the next
-    const prizeAt = endAt - RESULTS.length - 1
+    const workAt = scenes.findIndex((s) => s.classList.contains('k-work'))
+    const works = WORK.map((w, i): Source => ({
+      kind: 'screen', scrub: !w.code, word: w.code, move: ([0, 2, 1] as const)[i % 3],
+      img: scenes[workAt + i].querySelector('img'), film: scenes[workAt + i].querySelector('video'),
+    }))
+    // him, then the ending, so that the dots of one become the other
+    const prizeAt = endAt - 1
     const prizes: Source[] = [
-      { kind: 'figure', scrub: true, stand: 0.27, img: scenes[prizeAt].querySelector('img') },
-      ...RESULTS.map((r, i): Source => ({ kind: 'figure', word: r.word, move: ([0, 1, 2] as const)[i % 3] })),
+      { kind: 'figure', scrub: true, low: true, stand: 0.23, img: scenes[prizeAt].querySelector('img') },
       { kind: 'figure', reveal: true, move: 1, img: scenes[endAt].querySelector('img') },
     ]
     let now = -1
@@ -237,11 +266,13 @@ export function Dots() {
       const u = (mid - at[i].top) / at[i].height
       const through = Math.min(0.999, Math.max(0, u))
       if (i < run.length) field.follow(run, i + through)
+      const working = i >= workAt && i < workAt + works.length
+      if (working) field.follow(works, i - workAt + through)
       if (i >= prizeAt) field.follow(prizes, i - prizeAt + through)
       if (i === now) return
       now = i
       scenes.forEach((s, n) => s.classList.toggle('k-here', n === i))
-      const dots = i < run.length || i === songAt || i >= prizeAt
+      const dots = i < run.length || i === songAt || working || i >= prizeAt
       el.classList.toggle('k-plain', !dots)
       if (i === songAt) field.show(song)
       hidden = dots ? 0 : hidden || performance.now()
@@ -404,20 +435,28 @@ export function Dots() {
         </div>
       </section>
 
-      <section id="projects" data-part="Projects" data-scene className="k-projects">
-        <div className="k-feature">
-          <div>
-            <h2>Projects</h2>
-            <h3 className="display">Notate</h3>
-            <p className="k-role">AI music composition tool, June 2026 – Present</p>
-            <p className="k-what">A 44.3M-parameter Transformer, trained on two NVIDIA H100 GPUs, that lets musicians trade four-bar phrases with it in a browser.</p>
-            <Goes go={goes('project-notate')} />
-          </div>
-          <Shot src={`${M}/music-technology/wenda/blossoms.webp`} film={`${M}/music-technology/wenda/performance.mp4#t=40`} alt="Butterflies in Love with Flowers, a piece in which Notate answers the performer" ar={1.493} />
+      <section id="projects" data-part="Projects" className="k-projects">
+        <div className="k-index">
+          <h2>Projects</h2>
+          <ul>
+            {WORK.map((w) => (
+              <li key={w.name}><a href={`#${slug(w.name)}`} aria-current={slug(w.name) === work ? 'true' : undefined} className="display">{w.name}</a></li>
+            ))}
+          </ul>
         </div>
-        <BigRow title="Compiler" detail="An optimizing compiler and interpreter in C++ and C, built around a shared abstract syntax tree" href="https://github.com/alanshen27/brainfuck" />
-        {MORE.map((p) => (
-          <BigRow key={p.id} title={p.name} detail={p.outcome?.replaceAll(' · ', ', ')} href={`/work#${p.id}`} />
+        {WORK.map((w) => (
+          <article key={w.name} id={slug(w.name)} data-scene className="k-scene k-work">
+            <div className="k-stage">
+              {w.src && <Image src={w.src} alt={w.alt!} fill sizes="(min-width: 768px) 60vw, 100vw" />}
+              {w.film && <video src={w.film} muted loop playsInline preload="none" aria-hidden tabIndex={-1} />}
+              <div className="k-text">
+                <h3 className="display">{w.name}</h3>
+                {w.role && <p className="k-role">{w.role}</p>}
+                <p className="k-what">{w.what}</p>
+                <Goes go={w.go} />
+              </div>
+            </div>
+          </article>
         ))}
       </section>
 
@@ -479,24 +518,19 @@ export function Dots() {
 
       <section id="awards" data-part="Awards" className="k-awards">
         <div data-scene className="k-scene k-long">
-          <div className="k-stage" style={{ '--stand': 0.27 } as CSSProperties}>
+          <div className="k-stage" style={{ '--stand': 0.03 } as CSSProperties}>
             <Image src={`${M}/dots/win.webp`} alt="Alan with his HackHarvard China medal and certificate" fill sizes="(min-width: 768px) 50vw, 100vw" />
-            <h2 className="display k-text">Awards</h2>
-          </div>
-        </div>
-        {RESULTS.map((r) => (
-          <div key={r.word} data-scene className="k-scene k-result">
-            <div className="k-stage">
-              <h3 className="k-word">{r.word}</h3>
-              <ul className="k-text">
-                {r.of.map((a) => (
-                  <li key={a.id}>{a.title}{a.note && <small>{a.note}</small>}</li>
+            <div className="k-text">
+              <h2>Awards</h2>
+              <ul>
+                {HONOURS.map(([title, note, result]) => (
+                  <li key={title}><span>{title}<small>{note}</small></span><i aria-hidden /><b>{result}</b></li>
                 ))}
-                {r === RESULTS.at(-1) && <li><Goes go={[{ label: 'Full record', href: '/path' }]} /></li>}
               </ul>
+              <Goes go={[{ label: 'Full record', href: '/path' }]} />
             </div>
           </div>
-        ))}
+        </div>
       </section>
 
       <section id="contact" data-part="Contact" data-scene className="k-scene k-end">
@@ -552,7 +586,7 @@ const CSS = `
 .k-text { position: absolute; left: var(--gut); right: var(--gut); bottom: max(5svh, 28px); }
 .k-on .k-text { position: fixed; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
 .k-on .k-here .k-text { opacity: 1; visibility: visible; transition: opacity .6s .25s, visibility 0s .25s; }
-.k-side h2, .k-stat b, .k .k-word, .k-activities > div:first-child .display { font-family: var(--font-doto), monospace; font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: -.045em; line-height: .9; }
+.k-side h2, .k-stat b, .k-activities > div:first-child .display { font-family: var(--font-doto), monospace; font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: -.045em; line-height: .9; }
 .k h1 { font-size: clamp(3.2rem, 6.4vw, 7.4rem); font-weight: 600; letter-spacing: -.05em; line-height: .95; }
 .k h1 + p { margin-top: 1rem; font-size: clamp(1.05rem, 1.3vw, 1.35rem); color: #d8d8d8; }
 .k .k-say { right: auto; width: 47vw; font-size: clamp(2rem, 4.1vw, 5rem); font-weight: 500; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
@@ -568,7 +602,7 @@ const CSS = `
 .k h3.display, .k h4.display { font-weight: 500; letter-spacing: -.045em; line-height: .86; }
 
 .k-education { padding: 6rem var(--gut) 22svh; }
-.k-education h2, .k-projects h2 { font-size: clamp(1.3rem, 1.8vw, 2rem); font-weight: 500; letter-spacing: -.02em; color: var(--red); }
+.k-education h2, .k-index h2 { font-size: clamp(1.3rem, 1.8vw, 2rem); font-weight: 500; letter-spacing: -.02em; color: var(--red); }
 .k-education h3 { margin: 1.2rem 0 0 -.04em; font-size: clamp(3.9rem, 13.6vw, 16rem); }
 .k-education dl { margin-top: 5svh; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem 2rem; }
 .k-education dt { color: #a8a8a8; }
@@ -580,9 +614,21 @@ const CSS = `
 .k-research header p { margin-top: .3rem; font-size: 1.15rem; }
 .k-lead { margin: 2rem 0 4rem; font-size: clamp(1.6rem, 2.7vw, 3.1rem); line-height: 1.12; letter-spacing: -.03em; }
 
-.k-projects { padding: 16svh var(--gut) 14svh; }
-.k-feature { display: grid; grid-template-columns: 5fr 7fr; gap: 3vw; align-items: end; margin-bottom: 14svh; }
-.k-feature h3 { margin: 1rem 0 1.6rem -.04em; font-size: clamp(4.5rem, 10vw, 12rem); }
+/* the names stay put while the dots draw one project after another beside them */
+.k > section.k-projects { scroll-margin-top: -75svh; }
+.k-index { position: sticky; z-index: 1; top: 0; height: 100svh; margin-bottom: -100svh; padding: 13svh var(--gut) 0; pointer-events: none; }
+.k-index ul { margin-top: 2.2svh; }
+.k-index a { display: inline-block; pointer-events: auto; font-size: min(5.2vw, 8.6svh); font-weight: 500; letter-spacing: -.045em; line-height: 1.04; margin-left: -.03em; opacity: .38; transition: opacity .3s; }
+.k-index a:hover, .k-index a[aria-current] { opacity: 1; }
+.k-work { height: 130svh; scroll-margin-top: -42svh; }
+.k-index + .k-work { height: 170svh; scroll-margin-top: -75svh; }
+.k-work .k-stage img { object-position: 100% 50%; padding: 12svh var(--gut) 8svh 39vw; }
+.k-work video { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
+.k-work .k-text { right: auto; width: 31vw; z-index: 2; }
+.k-work .k-text h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.k-work .k-what { font-size: clamp(1.05rem, 1.35vw, 1.5rem); text-wrap: pretty; }
+/* these follow a picture drawn by the dots, and cover it as they come up */
+.k-activities > .k-sr + .k-music, .k-activities > div:first-child { background: #000; }
 
 .k-music { padding: 12svh var(--gut) 9svh; }
 .k-music h3, .k-sport h3, .k-service h3 { font-size: clamp(2.2rem, 4vw, 4.6rem); }
@@ -600,14 +646,12 @@ const CSS = `
 .k-service h3 { margin-bottom: 1.8rem; text-align: right; }
 
 .k > section.k-awards { scroll-margin-top: -45svh; }
-.k-awards h2 { left: 52vw; font-size: clamp(4rem, 13vw, 15rem); }
-.k-result { height: 125svh; }
-/* the results are drawn by the dots; this is the same word for readers and for browsers that cannot draw them */
-.k .k-word { position: absolute; inset: 14svh 0 auto; text-align: center; font-size: min(24vw, 50svh); color: var(--red); }
-.k-on .k-word { opacity: 0; }
-.k-result ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2.5rem; align-items: start; }
-.k-result li { font-size: clamp(1.3rem, 2vw, 2.4rem); font-weight: 500; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; }
-.k-result small { display: block; margin-top: .45rem; font-size: clamp(1rem, 1.2vw, 1.3rem); font-weight: 400; line-height: 1.3; letter-spacing: 0; color: #c6c6c6; }
+.k-awards .k-text { left: 47vw; bottom: auto; top: 50%; transform: translateY(-47%); }
+.k-awards h2 { font-size: clamp(1.3rem, 1.8vw, 2rem); font-weight: 500; letter-spacing: -.02em; color: var(--red); margin-bottom: 1.6svh; }
+.k-awards li { display: flex; align-items: baseline; gap: .9rem; padding: min(.95svh, .7rem) 0; font-size: clamp(1.05rem, min(1.5vw, 2.7svh), 1.8rem); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; }
+.k-awards small { display: block; font-size: clamp(.95rem, min(1.05vw, 1.9svh), 1.2rem); font-weight: 400; letter-spacing: 0; color: #b4b4b4; }
+.k-awards li i { flex: 1; min-width: 1.5rem; height: 5px; background: radial-gradient(circle, #8a8a8a 1.2px, #0000 1.7px) 0 0 / 8px 5px repeat-x; }
+.k-awards b { font-weight: 600; }
 
 /* dots in the page itself: the rules, and the pictures as they arrive */
 .k .border-line { border-top: 0; background: radial-gradient(circle, var(--color-ink-faint) 1.2px, #0000 1.7px) 0 0 / 8px 5px repeat-x; }
@@ -655,11 +699,18 @@ const CSS = `
   .k-shot { width: 100%; }
   .k .k-say { left: var(--gut); right: var(--gut); width: auto; top: 10svh; bottom: auto; font-size: min(8.2vw, 4.2svh); }
   .k-education dl { grid-template-columns: 1fr 1fr; }
-  .k-research, .k-feature, .k-ink, .k-sport { grid-template-columns: minmax(0, 1fr); }
+  .k-research, .k-ink, .k-sport { grid-template-columns: minmax(0, 1fr); }
   .k-research h2 { font-size: 21vw; }
   .k-sport { gap: 2.5rem; }
-  .k-awards h2 { left: var(--gut); bottom: auto; top: 12svh; font-size: 25vw; }
-  .k-result ul { grid-auto-flow: row; gap: 1.1rem; }
+  /* the menu bar already says which section this is */
+  .k-index, .k-awards h2 { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .k-index ul { display: none; }
+  .k-work .k-stage img { object-position: 50% 30%; padding: 12svh 5vw 40svh; }
+  .k-work .k-text { right: var(--gut); width: auto; }
+  .k-work .k-text h3 { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-size: 15vw; margin-bottom: 1rem; }
+  .k-awards .k-text { left: var(--gut); top: 11.5svh; transform: none; }
+  .k-awards li { padding: .42svh 0; font-size: clamp(.95rem, 2.1svh, 1.15rem); gap: .6rem; }
+  .k-awards small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .k-on .k-text, .k-on .k-here .k-text, .k-field { transition: none; }
